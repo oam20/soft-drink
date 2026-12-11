@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.next-dev/
+out/
+dist/
+.env
+.env.local
+*.tsbuildinfo
+*.pyc
+__pycache__/
+.venv/
+.DS_Store
+
+# Local visual reference files (never commit or deploy)
+The Coca-Cola Company.html
+The Coca-Cola Company_files/
+

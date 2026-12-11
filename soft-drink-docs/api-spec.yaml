@@ -1,0 +1,2001 @@
+openapi: 3.0.3
+info:
+  title: Soft-Drink Platform API
+  version: 0.2.0
+  description: |
+    REST/JSON API for the soft-drink showcase + e-commerce platform (India, INR).
+
+    **Conventions**
+    - Base path `/api/v1`. All timestamps are ISO-8601 UTC.
+    - **Money is always integer paise** (e.g. `4900` = Rs. 49.00). Never floats.
+    - Prices shown to consumers are **tax-inclusive**; tax breakup is informational and computed by the server.
+    - **Auth:** server-side session in an `HttpOnly; Secure; SameSite=Lax` cookie (`sid`).
+      State-changing requests from the browser must also send `X-CSRF-Token` (value from `GET /auth/csrf`).
+    - **Errors** use problem-details JSON (`application/problem+json`) with a stable `code`.
+    - **Idempotency:** `POST /checkout` accepts `Idempotency-Key`.
+    - **Pagination:** `page` (1-based) and `page_size` (default 20, max 100); responses carry `meta`.
+    - Rate limits return `429` with `Retry-After`.
+  contact:
+    name: Platform team
+    email: dev@example.com
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local
+  - url: https://api.example.com/api/v1
+    description: Production (placeholder)
+tags:
+  - name: Health
+  - name: Auth
+  - name: Account
+  - name: Catalog
+  - name: Cart
+  - name: Checkout & Payments
+  - name: Orders
+  - name: Stores
+  - name: Contact
+  - name: B2B
+  - name: Content
+  - name: Webhooks
+  - name: Admin
+
+paths:
+  /healthz:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Process is up
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, example: ok } } }
+  /readyz:
+    get:
+      tags: [Health]
+      summary: Readiness probe (DB reachable, migrations at head)
+      security: []
+      responses:
+        "200": { description: Ready }
+        "503": { description: Not ready }
+
+  # ---------------------------------------------------------------- AUTH
+  /auth/csrf:
+    get:
+      tags: [Auth]
+      summary: Get a CSRF token for state-changing requests
+      security: []
+      responses:
+        "200":
+          description: Token (also set as a readable cookie for double-submit)
+          content:
+            application/json:
+              schema: { type: object, required: [csrf_token], properties: { csrf_token: { type: string } } }
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account (consumer)
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: Account created and logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email + password
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Logged in (sets `sid` cookie)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out (revokes the server-side session)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "204": { description: Logged out }
+  /auth/otp/request:
+    post:
+      tags: [Auth]
+      summary: Email a one-time login code
+      description: Always returns 202 regardless of whether the email exists (no account enumeration).
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        "202": { description: Accepted }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: Verify a one-time code and log in
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/password/forgot:
+    post:
+      tags: [Auth]
+      summary: Email a password-reset link
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        "202": { description: Accepted (always) }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/password/reset:
+    post:
+      tags: [Auth]
+      summary: Set a new password using a reset token
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, new_password]
+              properties:
+                token: { type: string }
+                new_password: { type: string, minLength: 10, maxLength: 128 }
+      responses:
+        "204": { description: Password changed; all sessions revoked }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  # ------------------------------------------------------------- ACCOUNT
+  /me:
+    get:
+      tags: [Account]
+      summary: Current user
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [Account]
+      summary: Update profile
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Account]
+      summary: Request account deletion (anonymizes personal data; keeps legally required order records)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "202": { description: Accepted }
+  /me/addresses:
+    get:
+      tags: [Account]
+      summary: List saved addresses
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Address" }
+    post:
+      tags: [Account]
+      summary: Add an address
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Address" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /me/addresses/{addressId}:
+    parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Account]
+      summary: Replace an address
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Address" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Account]
+      summary: Delete an address
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ------------------------------------------------------------- CATALOG
+  /products:
+    get:
+      tags: [Catalog]
+      summary: List active products with variants
+      description: Prices reflect the caller's role (wholesale tiers appear only for approved B2B users).
+      security: [{}, { cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+        - { name: q, in: query, schema: { type: string, maxLength: 80 }, description: Name search }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Product" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+  /products/{slug}:
+    get:
+      tags: [Catalog]
+      summary: Product detail
+      security: [{}, { cookieAuth: [] }]
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /pincodes/{pincode}:
+    get:
+      tags: [Catalog]
+      summary: Check delivery serviceability for a PIN code
+      security: []
+      parameters:
+        - { name: pincode, in: path, required: true, schema: { type: string, pattern: "^[1-9][0-9]{5}$" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PincodeInfo" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------------------------------------------------------- CART
+  /cart:
+    get:
+      tags: [Cart]
+      summary: Get the current cart (guest or user) with server-computed totals
+      security: [{}, { cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cart" }
+  /cart/items:
+    post:
+      tags: [Cart]
+      summary: Add a variant to the cart (or increase its quantity)
+      security: [{ csrfToken: [] }, { cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variant_id, qty]
+              properties:
+                variant_id: { type: string, format: uuid }
+                qty: { type: integer, minimum: 1, maximum: 999 }
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cart" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /cart/items/{itemId}:
+    parameters:
+      - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Cart]
+      summary: Set a line quantity
+      security: [{ csrfToken: [] }, { cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [qty]
+              properties: { qty: { type: integer, minimum: 1, maximum: 999 } }
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cart" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Cart]
+      summary: Remove a line
+      security: [{ csrfToken: [] }, { cookieAuth: [], csrfToken: [] }]
+      responses:
+        "200":
+          description: Updated cart
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cart" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ------------------------------------------------ CHECKOUT & PAYMENTS
+  /checkout:
+    post:
+      tags: [Checkout & Payments]
+      summary: Create an order and a Razorpay order from the current cart
+      description: |
+        Server re-prices the cart, validates stock and pincode, creates the order in `pending_payment`,
+        reserves stock (default 15 minutes) and creates the Razorpay order. The client then opens
+        Razorpay Checkout with the returned values.
+      security: [{ csrfToken: [] }, { cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CheckoutRequest" }
+      responses:
+        "201":
+          description: Order created; ready for payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CheckoutResponse" }
+        "409":
+          description: Out of stock or price changed (see `code`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /payments/verify:
+    post:
+      tags: [Checkout & Payments]
+      summary: Verify the Razorpay payment signature returned to the browser
+      description: |
+        Gives immediate UX feedback only. The webhook remains the source of truth for marking an order paid.
+      security: [{ csrfToken: [] }, { cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentVerifyRequest" }
+      responses:
+        "200":
+          description: Signature valid; order is being confirmed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_no: { type: string }
+                  status: { $ref: "#/components/schemas/OrderStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # -------------------------------------------------------------- ORDERS
+  /orders:
+    get:
+      tags: [Orders]
+      summary: List the current user's orders
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/OrderSummary" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /orders/{orderNo}:
+    parameters:
+      - { name: orderNo, in: path, required: true, schema: { type: string, example: SD-20261211-000123 } }
+    get:
+      tags: [Orders]
+      summary: Order detail with timeline and shipments (owner only)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /orders/{orderNo}/cancel:
+    parameters:
+      - { name: orderNo, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Orders]
+      summary: Cancel an order that has not entered processing (refunds automatically if paid)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /orders/{orderNo}/invoice:
+    parameters:
+      - { name: orderNo, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Orders]
+      summary: Get a short-lived signed URL for the GST invoice PDF
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string, format: uri }
+                  expires_at: { type: string, format: date-time }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /orders/track:
+    post:
+      tags: [Orders]
+      summary: Guest order tracking by order number + email or phone
+      description: Returns a generic 404 for any mismatch. Strictly rate-limited.
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_no, contact]
+              properties:
+                order_no: { type: string }
+                contact: { type: string, description: Email or 10-digit mobile used at checkout }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  # -------------------------------------------------------------- STORES
+  /stores:
+    get:
+      tags: [Stores]
+      summary: Search stores by pincode, city, or coordinates
+      description: |
+        Provide one of `pincode`, `city`, or (`lat` and `lng`). Results are sorted by distance when
+        a reference point is known. Radius widens only if the client asks (`radius_km`).
+      security: []
+      parameters:
+        - { name: pincode, in: query, schema: { type: string, pattern: "^[1-9][0-9]{5}$" } }
+        - { name: city, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: lat, in: query, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: lng, in: query, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: radius_km, in: query, schema: { type: number, minimum: 1, maximum: 500, default: 25 } }
+        - { name: type, in: query, schema: { $ref: "#/components/schemas/StoreType" } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  origin:
+                    nullable: true
+                    allOf: [{ $ref: "#/components/schemas/LatLng" }]
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/StoreResult" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  # ------------------------------------------------------------- CONTACT
+  /contact:
+    post:
+      tags: [Contact]
+      summary: Submit a contact message
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactRequest" }
+      responses:
+        "202": { description: Accepted }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  # ----------------------------------------------------------------- B2B
+  /b2b/applications:
+    post:
+      tags: [B2B]
+      summary: Apply for a retailer or distributor account
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/B2BApplicationRequest" }
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/B2BApplication" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    get:
+      tags: [B2B]
+      summary: My applications
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/B2BApplication" }
+
+  # ------------------------------------------------------------- CONTENT
+  /news:
+    get:
+      tags: [Content]
+      summary: Published news posts
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+        - { name: category, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/NewsPost" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+  /news/{slug}:
+    get:
+      tags: [Content]
+      summary: News article
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewsPost" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /banners:
+    get:
+      tags: [Content]
+      summary: Active banners for a placement (hero carousel, news strip, ...)
+      security: []
+      parameters:
+        - { name: placement, in: query, required: true, schema: { type: string, example: home_hero } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Banner" }
+
+  # ------------------------------------------------------------ WEBHOOKS
+  /webhooks/razorpay:
+    post:
+      tags: [Webhooks]
+      summary: Razorpay webhook receiver
+      description: |
+        Verifies `X-Razorpay-Signature` (HMAC-SHA256 of the **raw body** with the webhook secret) before parsing.
+        De-duplicates on `X-Razorpay-Event-Id`. Handles `payment.authorized`, `payment.captured`, `payment.failed`,
+        `order.paid`, `refund.processed`, `refund.failed`. Always returns 200 quickly for valid, already-seen events.
+      security: []
+      parameters:
+        - { name: X-Razorpay-Signature, in: header, required: true, schema: { type: string } }
+        - { name: X-Razorpay-Event-Id, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Processed or already processed }
+        "400": { description: Invalid signature or malformed payload }
+
+  # --------------------------------------------------------------- ADMIN
+  /admin/dashboard/summary:
+    get:
+      tags: [Admin]
+      summary: Key numbers for the admin dashboard
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DashboardSummary" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/products:
+    get:
+      tags: [Admin]
+      summary: List all products (any status)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Product" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Admin]
+      summary: Create a product
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/products/{productId}:
+    parameters:
+      - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Admin]
+      summary: Update a product
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Admin]
+      summary: Archive a product (never hard-deletes)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "204": { description: Archived }
+  /admin/products/{productId}/variants:
+    parameters:
+      - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Admin]
+      summary: Add a variant (with optional wholesale tiers)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VariantInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Variant" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/variants/{variantId}:
+    parameters:
+      - { name: variantId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Admin]
+      summary: Update a variant
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VariantInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Variant" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/variants/{variantId}/stock:
+    parameters:
+      - { name: variantId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Admin]
+      summary: Adjust stock (writes a stock movement + audit entry)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StockAdjustment" }
+      responses:
+        "200":
+          description: New balance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stock_on_hand: { type: integer }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/orders:
+    get:
+      tags: [Admin]
+      summary: Search and filter orders
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/OrderStatus" } }
+        - { name: q, in: query, schema: { type: string }, description: "Order no, email or phone" }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/OrderSummary" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/orders/{orderNo}:
+    parameters:
+      - { name: orderNo, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Admin]
+      summary: Full order detail (admin view)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/orders/{orderNo}/status:
+    parameters:
+      - { name: orderNo, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Admin]
+      summary: Move an order to a new status (only valid transitions)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_status]
+              properties:
+                to_status: { $ref: "#/components/schemas/OrderStatus" }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/orders/{orderNo}/shipments:
+    parameters:
+      - { name: orderNo, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Admin]
+      summary: Record a shipment (sends the shipped email)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShipmentInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shipment" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/orders/{orderNo}/refund:
+    parameters:
+      - { name: orderNo, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Admin]
+      summary: Issue a full or partial refund through Razorpay
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_paise, reason]
+              properties:
+                amount_paise: { type: integer, minimum: 1 }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "202":
+          description: Refund initiated (final state arrives via webhook)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/stores:
+    get:
+      tags: [Admin]
+      summary: List all stores (including inactive)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Store" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+    post:
+      tags: [Admin]
+      summary: Create a store
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoreInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Store" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/stores/{storeId}:
+    parameters:
+      - { name: storeId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Admin]
+      summary: Update a store
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoreInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Store" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Admin]
+      summary: Deactivate a store
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "204": { description: Deactivated }
+  /admin/stores/import:
+    post:
+      tags: [Admin]
+      summary: Bulk import stores from CSV
+      description: |
+        Columns: `name,type,address,city,state,pincode,lat,lng,phone,email,hours_json`.
+        Use `dry_run=true` to validate without saving. Missing lat/lng can be filled from the pincode table.
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: dry_run, in: query, schema: { type: boolean, default: true } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Validation / import report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportReport" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/messages:
+    get:
+      tags: [Admin]
+      summary: Contact inbox
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/MessageStatus" } }
+        - { name: topic, in: query, schema: { $ref: "#/components/schemas/ContactTopic" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ContactMessage" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+  /admin/messages/{messageId}:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Admin]
+      summary: Update status, assignee or internal note
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: "#/components/schemas/MessageStatus" }
+                assigned_to: { type: string, format: uuid, nullable: true }
+                internal_note: { type: string, maxLength: 2000 }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactMessage" }
+  /admin/topic-routes:
+    get:
+      tags: [Admin]
+      summary: Contact topic → email routing
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TopicRoute" }
+    put:
+      tags: [Admin]
+      summary: Replace routing table
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: "#/components/schemas/TopicRoute" }
+      responses:
+        "200": { description: Saved }
+  /admin/b2b/applications:
+    get:
+      tags: [Admin]
+      summary: B2B applications queue
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/B2BStatus" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/B2BApplication" }
+                  meta: { $ref: "#/components/schemas/PageMeta" }
+  /admin/b2b/applications/{applicationId}/decision:
+    parameters:
+      - { name: applicationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Admin]
+      summary: Approve or reject an application
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, rejected] }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Decision recorded; applicant emailed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/B2BApplication" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/news:
+    get:
+      tags: [Admin]
+      summary: All news posts (any status)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/NewsPost" }
+    post:
+      tags: [Admin]
+      summary: Create a news post
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewsPostInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewsPost" }
+  /admin/news/{postId}:
+    parameters:
+      - { name: postId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Admin]
+      summary: Update a news post
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewsPostInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewsPost" }
+  /admin/banners:
+    get:
+      tags: [Admin]
+      summary: All banners
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Banner" }
+    post:
+      tags: [Admin]
+      summary: Create a banner
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BannerInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Banner" }
+  /admin/banners/{bannerId}:
+    parameters:
+      - { name: bannerId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Admin]
+      summary: Update a banner
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BannerInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Banner" }
+    delete:
+      tags: [Admin]
+      summary: Delete a banner
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "204": { description: Deleted }
+  /admin/settings:
+    get:
+      tags: [Admin]
+      summary: Read settings
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+    put:
+      tags: [Admin]
+      summary: Update settings (shipping rules, reservation TTL, thresholds)
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Saved }
+  /admin/uploads/presign:
+    post:
+      tags: [Admin]
+      summary: Get a pre-signed URL to upload media directly to object storage
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, content_type]
+              properties:
+                filename: { type: string }
+                content_type: { type: string, example: image/webp }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  upload_url: { type: string, format: uri }
+                  public_url: { type: string, format: uri }
+                  expires_at: { type: string, format: date-time }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sid
+      description: Opaque server-side session cookie (HttpOnly, Secure, SameSite=Lax).
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Double-submit CSRF token from `GET /auth/csrf`; required on state-changing browser requests.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID; repeating the call with the same key returns the original result.
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: Malformed request
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthorized:
+      description: Not authenticated or invalid credentials
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: Authenticated but not allowed
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: State conflict (duplicate, invalid transition, insufficient stock, ...)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ValidationError:
+      description: Validation failed
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds to wait
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    # ----- common
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, example: "https://api.example.com/problems/out-of-stock" }
+        title: { type: string, example: Out of stock }
+        status: { type: integer, example: 409 }
+        detail: { type: string }
+        code:
+          type: string
+          description: |
+            Stable machine code. Examples: `validation_failed`, `unauthorized`, `forbidden`, `not_found`,
+            `rate_limited`, `out_of_stock`, `price_changed`, `pincode_not_serviceable`, `invalid_transition`,
+            `invalid_signature`, `duplicate`, `b2b_not_approved`.
+          example: out_of_stock
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string, example: shipping_address.pincode }
+              message: { type: string }
+        request_id: { type: string }
+    PageMeta:
+      type: object
+      required: [page, page_size, total]
+      properties:
+        page: { type: integer }
+        page_size: { type: integer }
+        total: { type: integer }
+    Paise:
+      type: integer
+      minimum: 0
+      description: Amount in paise (1/100 rupee).
+      example: 4900
+    LatLng:
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: { type: number }
+        lng: { type: number }
+
+    # ----- enums
+    Role:
+      type: string
+      enum: [consumer, retailer, distributor, admin]
+    B2BStatus:
+      type: string
+      enum: [none, pending, approved, rejected]
+    OrderStatus:
+      type: string
+      enum: [pending_payment, paid, processing, shipped, out_for_delivery, delivered, cancelled, payment_failed, refunded]
+    PaymentStatus:
+      type: string
+      enum: [unpaid, pending, paid, failed, partially_refunded, refunded]
+    ShipmentStatus:
+      type: string
+      enum: [created, picked_up, in_transit, out_for_delivery, delivered, rto, lost]
+    StoreType:
+      type: string
+      enum: [retailer, distributor, horeca, flagship]
+    ContactTopic:
+      type: string
+      enum: [general, order_support, trade, press, careers]
+    MessageStatus:
+      type: string
+      enum: [new, in_progress, closed]
+
+    # ----- account
+    RegisterRequest:
+      type: object
+      required: [email, password, full_name]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 10, maxLength: 128 }
+        full_name: { type: string, minLength: 2, maxLength: 100 }
+        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    User:
+      type: object
+      required: [id, email, full_name, role]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        full_name: { type: string }
+        phone: { type: string, nullable: true }
+        role: { $ref: "#/components/schemas/Role" }
+        b2b_status: { $ref: "#/components/schemas/B2BStatus" }
+        business_name: { type: string, nullable: true }
+        gstin: { type: string, nullable: true }
+        email_verified: { type: boolean }
+    ProfileUpdate:
+      type: object
+      properties:
+        full_name: { type: string, minLength: 2, maxLength: 100 }
+        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+    AddressInput:
+      type: object
+      required: [full_name, phone, line1, city, state, state_code, pincode]
+      properties:
+        label: { type: string, maxLength: 30 }
+        full_name: { type: string }
+        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+        line1: { type: string, maxLength: 200 }
+        line2: { type: string, maxLength: 200 }
+        landmark: { type: string, maxLength: 100 }
+        city: { type: string }
+        state: { type: string }
+        state_code: { type: string, minLength: 2, maxLength: 2, example: "24" }
+        pincode: { type: string, pattern: "^[1-9][0-9]{5}$" }
+        is_default: { type: boolean, default: false }
+    Address:
+      allOf:
+        - $ref: "#/components/schemas/AddressInput"
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+
+    # ----- catalog
+    Product:
+      type: object
+      required: [id, slug, name, status, variants]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        tagline: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        ingredients: { type: string, nullable: true }
+        nutrition: { type: object, additionalProperties: true, nullable: true }
+        hsn_code: { type: string }
+        gst_rate_bps: { type: integer, example: 1800 }
+        status: { type: string, enum: [draft, active, archived] }
+        theme_color: { type: string, nullable: true, example: "#d62828" }
+        media:
+          type: array
+          items: { $ref: "#/components/schemas/Media" }
+        variants:
+          type: array
+          items: { $ref: "#/components/schemas/Variant" }
+        seo: { type: object, properties: { title: { type: string }, description: { type: string } } }
+    Variant:
+      type: object
+      required: [id, sku, label, mrp_paise, price_paise, stock_state]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        label: { type: string, example: 300 ml can · pack of 6 }
+        size_ml: { type: integer }
+        pack_qty: { type: integer }
+        mrp_paise: { $ref: "#/components/schemas/Paise" }
+        price_paise:
+          allOf: [{ $ref: "#/components/schemas/Paise" }]
+          description: Effective unit price for the caller (tax-inclusive).
+        stock_state: { type: string, enum: [in_stock, low_stock, out_of_stock] }
+        available_qty:
+          type: integer
+          nullable: true
+          description: Exposed only when low (to avoid leaking exact inventory).
+        weight_g: { type: integer, nullable: true }
+        tiers:
+          type: array
+          description: Wholesale tiers (only for approved B2B callers).
+          items: { $ref: "#/components/schemas/PriceTier" }
+    PriceTier:
+      type: object
+      required: [min_qty, price_paise]
+      properties:
+        min_qty: { type: integer, minimum: 1 }
+        price_paise: { $ref: "#/components/schemas/Paise" }
+        includes_tax: { type: boolean, default: true }
+    Media:
+      type: object
+      required: [url, kind]
+      properties:
+        kind: { type: string, enum: [image, video] }
+        url: { type: string, format: uri }
+        alt: { type: string, nullable: true }
+        width: { type: integer, nullable: true }
+        height: { type: integer, nullable: true }
+    PincodeInfo:
+      type: object
+      required: [pincode, serviceable]
+      properties:
+        pincode: { type: string }
+        city: { type: string }
+        state: { type: string }
+        state_code: { type: string }
+        serviceable: { type: boolean }
+        delivery_days_min: { type: integer, nullable: true }
+        delivery_days_max: { type: integer, nullable: true }
+
+    # ----- cart & checkout
+    Cart:
+      type: object
+      required: [items, summary]
+      properties:
+        id: { type: string, format: uuid }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CartLine" }
+        summary: { $ref: "#/components/schemas/PricingSummary" }
+        warnings:
+          type: array
+          items: { type: string }
+          description: e.g. price changed, quantity reduced to available stock.
+    CartLine:
+      type: object
+      required: [id, variant_id, qty, unit_price_paise, line_total_paise]
+      properties:
+        id: { type: string, format: uuid }
+        variant_id: { type: string, format: uuid }
+        product_name: { type: string }
+        variant_label: { type: string }
+        image_url: { type: string, format: uri, nullable: true }
+        qty: { type: integer }
+        unit_price_paise: { $ref: "#/components/schemas/Paise" }
+        line_total_paise: { $ref: "#/components/schemas/Paise" }
+        max_qty: { type: integer, description: Highest quantity currently available. }
+    PricingSummary:
+      type: object
+      required: [subtotal_paise, shipping_paise, discount_paise, tax_included_paise, total_paise]
+      properties:
+        subtotal_paise: { $ref: "#/components/schemas/Paise" }
+        discount_paise: { $ref: "#/components/schemas/Paise" }
+        shipping_paise: { $ref: "#/components/schemas/Paise" }
+        tax_included_paise:
+          allOf: [{ $ref: "#/components/schemas/Paise" }]
+          description: Informational; already included in subtotal.
+        total_paise: { $ref: "#/components/schemas/Paise" }
+        free_shipping_remaining_paise:
+          allOf: [{ $ref: "#/components/schemas/Paise" }]
+          nullable: true
+    CheckoutRequest:
+      type: object
+      required: [contact, shipping_address]
+      properties:
+        contact:
+          type: object
+          required: [email, phone]
+          properties:
+            email: { type: string, format: email }
+            phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+        shipping_address: { $ref: "#/components/schemas/AddressInput" }
+        billing_address:
+          allOf: [{ $ref: "#/components/schemas/AddressInput" }]
+          nullable: true
+        gstin:
+          type: string
+          pattern: "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$"
+          nullable: true
+        business_name: { type: string, nullable: true }
+        coupon_code: { type: string, nullable: true }
+        customer_note: { type: string, maxLength: 500 }
+        expected_total_paise:
+          allOf: [{ $ref: "#/components/schemas/Paise" }]
+          description: Total the customer saw. If the server total differs, a `price_changed` 409 is returned.
+    CheckoutResponse:
+      type: object
+      required: [order_no, razorpay_order_id, razorpay_key_id, amount_paise, currency]
+      properties:
+        order_no: { type: string }
+        razorpay_order_id: { type: string }
+        razorpay_key_id: { type: string, description: Public key id for Razorpay Checkout. }
+        amount_paise: { $ref: "#/components/schemas/Paise" }
+        currency: { type: string, example: INR }
+        reservation_expires_at: { type: string, format: date-time }
+        prefill:
+          type: object
+          properties:
+            name: { type: string }
+            email: { type: string }
+            contact: { type: string }
+    PaymentVerifyRequest:
+      type: object
+      required: [razorpay_order_id, razorpay_payment_id, razorpay_signature]
+      properties:
+        razorpay_order_id: { type: string }
+        razorpay_payment_id: { type: string }
+        razorpay_signature: { type: string }
+
+    # ----- orders
+    OrderSummary:
+      type: object
+      required: [order_no, status, total_paise, placed_at]
+      properties:
+        order_no: { type: string }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        payment_status: { $ref: "#/components/schemas/PaymentStatus" }
+        total_paise: { $ref: "#/components/schemas/Paise" }
+        item_count: { type: integer }
+        placed_at: { type: string, format: date-time }
+    OrderItem:
+      type: object
+      properties:
+        sku: { type: string }
+        product_name: { type: string }
+        variant_label: { type: string }
+        qty: { type: integer }
+        unit_price_paise: { $ref: "#/components/schemas/Paise" }
+        line_gross_paise: { $ref: "#/components/schemas/Paise" }
+        gst_rate_bps: { type: integer }
+        taxable_value_paise: { $ref: "#/components/schemas/Paise" }
+        cgst_paise: { $ref: "#/components/schemas/Paise" }
+        sgst_paise: { $ref: "#/components/schemas/Paise" }
+        igst_paise: { $ref: "#/components/schemas/Paise" }
+    OrderEvent:
+      type: object
+      properties:
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        note: { type: string, nullable: true }
+        at: { type: string, format: date-time }
+    Shipment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        carrier: { type: string }
+        awb: { type: string, nullable: true }
+        tracking_url: { type: string, format: uri, nullable: true }
+        status: { $ref: "#/components/schemas/ShipmentStatus" }
+        shipped_at: { type: string, format: date-time, nullable: true }
+        delivered_at: { type: string, format: date-time, nullable: true }
+    ShipmentInput:
+      type: object
+      required: [carrier]
+      properties:
+        carrier: { type: string, maxLength: 60 }
+        awb: { type: string, maxLength: 60 }
+        tracking_url: { type: string, format: uri }
+    Order:
+      allOf:
+        - $ref: "#/components/schemas/OrderSummary"
+        - type: object
+          properties:
+            contact_email: { type: string, format: email }
+            contact_phone: { type: string }
+            shipping_address: { $ref: "#/components/schemas/AddressInput" }
+            buyer_gstin: { type: string, nullable: true }
+            summary: { $ref: "#/components/schemas/PricingSummary" }
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/OrderItem" }
+            timeline:
+              type: array
+              items: { $ref: "#/components/schemas/OrderEvent" }
+            shipments:
+              type: array
+              items: { $ref: "#/components/schemas/Shipment" }
+            invoice_available: { type: boolean }
+    Refund:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        amount_paise: { $ref: "#/components/schemas/Paise" }
+        status: { type: string, enum: [pending, processed, failed] }
+        reason: { type: string }
+
+    # ----- stores
+    Store:
+      type: object
+      required: [id, name, type, address, city, state, pincode, lat, lng]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/StoreType" }
+        address: { type: string }
+        city: { type: string }
+        state: { type: string }
+        pincode: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        phone: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
+        hours:
+          type: object
+          nullable: true
+          additionalProperties: { type: string }
+          example: { mon: "09:00-21:00", sun: closed }
+        is_active: { type: boolean }
+    StoreInput:
+      type: object
+      required: [name, type, address, city, state, pincode, lat, lng]
+      properties:
+        name: { type: string }
+        type: { $ref: "#/components/schemas/StoreType" }
+        address: { type: string }
+        city: { type: string }
+        state: { type: string }
+        pincode: { type: string, pattern: "^[1-9][0-9]{5}$" }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        phone: { type: string }
+        email: { type: string, format: email }
+        hours: { type: object, additionalProperties: { type: string } }
+        is_active: { type: boolean, default: true }
+    StoreResult:
+      allOf:
+        - $ref: "#/components/schemas/Store"
+        - type: object
+          properties:
+            distance_km: { type: number, nullable: true }
+            directions_url: { type: string, format: uri }
+    ImportReport:
+      type: object
+      properties:
+        dry_run: { type: boolean }
+        total_rows: { type: integer }
+        valid_rows: { type: integer }
+        imported: { type: integer }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row: { type: integer }
+              field: { type: string }
+              message: { type: string }
+
+    # ----- contact & b2b
+    ContactRequest:
+      type: object
+      required: [name, email, topic, message, captcha_token]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        email: { type: string, format: email }
+        phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+        topic: { $ref: "#/components/schemas/ContactTopic" }
+        message: { type: string, minLength: 5, maxLength: 2000 }
+        captcha_token: { type: string, description: Cloudflare Turnstile response token. }
+        website:
+          type: string
+          description: Honeypot field; must be empty. Non-empty values are silently discarded.
+    ContactMessage:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        topic: { $ref: "#/components/schemas/ContactTopic" }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+        message: { type: string }
+        status: { $ref: "#/components/schemas/MessageStatus" }
+        internal_note: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    TopicRoute:
+      type: object
+      required: [topic, notify_emails]
+      properties:
+        topic: { $ref: "#/components/schemas/ContactTopic" }
+        notify_emails:
+          type: array
+          minItems: 1
+          items: { type: string, format: email }
+        auto_reply: { type: boolean, default: true }
+    B2BApplicationRequest:
+      type: object
+      required: [business_name, business_type, gstin, address, contact_name, contact_phone]
+      properties:
+        business_name: { type: string }
+        business_type: { type: string, enum: [retailer, distributor] }
+        gstin: { type: string, pattern: "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$" }
+        address: { $ref: "#/components/schemas/AddressInput" }
+        contact_name: { type: string }
+        contact_phone: { type: string, pattern: "^[6-9][0-9]{9}$" }
+        expected_monthly_volume: { type: string }
+        notes: { type: string, maxLength: 1000 }
+    B2BApplication:
+      allOf:
+        - $ref: "#/components/schemas/B2BApplicationRequest"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [pending, approved, rejected] }
+            review_note: { type: string, nullable: true }
+            created_at: { type: string, format: date-time }
+            reviewed_at: { type: string, format: date-time, nullable: true }
+
+    # ----- content
+    NewsPost:
+      type: object
+      required: [id, slug, title, category, status]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        category: { type: string }
+        excerpt: { type: string, nullable: true }
+        body_md: { type: string }
+        cover_url: { type: string, format: uri, nullable: true }
+        status: { type: string, enum: [draft, published] }
+        published_at: { type: string, format: date-time, nullable: true }
+    NewsPostInput:
+      type: object
+      required: [slug, title, category, body_md]
+      properties:
+        slug: { type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        title: { type: string }
+        category: { type: string }
+        excerpt: { type: string }
+        body_md: { type: string }
+        cover_url: { type: string, format: uri }
+        status: { type: string, enum: [draft, published], default: draft }
+        published_at: { type: string, format: date-time }
+    Banner:
+      type: object
+      required: [id, placement, title]
+      properties:
+        id: { type: string, format: uuid }
+        placement: { type: string }
+        pretitle: { type: string, nullable: true }
+        title: { type: string }
+        subtitle: { type: string, nullable: true }
+        cta_label: { type: string, nullable: true }
+        cta_url: { type: string, nullable: true }
+        image_url: { type: string, format: uri, nullable: true }
+        video_url: { type: string, format: uri, nullable: true }
+        sort_order: { type: integer }
+        is_active: { type: boolean }
+    BannerInput:
+      type: object
+      required: [placement, title]
+      properties:
+        placement: { type: string }
+        pretitle: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        cta_label: { type: string }
+        cta_url: { type: string }
+        image_url: { type: string, format: uri }
+        video_url: { type: string, format: uri }
+        sort_order: { type: integer, default: 0 }
+        is_active: { type: boolean, default: true }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+
+    # ----- admin inputs
+    ProductInput:
+      type: object
+      required: [slug, name, hsn_code, gst_rate_bps]
+      properties:
+        slug: { type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        name: { type: string }
+        tagline: { type: string }
+        description: { type: string }
+        ingredients: { type: string }
+        nutrition: { type: object, additionalProperties: true }
+        hsn_code: { type: string, pattern: "^[0-9]{4,8}$" }
+        gst_rate_bps: { type: integer, minimum: 0, maximum: 10000 }
+        cess_rate_bps: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+        status: { type: string, enum: [draft, active, archived], default: draft }
+        theme_color: { type: string }
+        sort_order: { type: integer }
+        seo_title: { type: string }
+        seo_description: { type: string }
+        media:
+          type: array
+          items: { $ref: "#/components/schemas/Media" }
+    VariantInput:
+      type: object
+      required: [sku, label, size_ml, mrp_paise, price_paise]
+      properties:
+        sku: { type: string }
+        label: { type: string }
+        size_ml: { type: integer, minimum: 1 }
+        pack_qty: { type: integer, minimum: 1, default: 1 }
+        mrp_paise: { $ref: "#/components/schemas/Paise" }
+        price_paise: { $ref: "#/components/schemas/Paise" }
+        weight_g: { type: integer, minimum: 1 }
+        barcode: { type: string }
+        low_stock_threshold: { type: integer, minimum: 0, default: 10 }
+        is_active: { type: boolean, default: true }
+        tiers:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/PriceTier"
+              - type: object
+                required: [role]
+                properties:
+                  role: { type: string, enum: [retailer, distributor] }
+    StockAdjustment:
+      type: object
+      required: [delta, reason]
+      properties:
+        delta: { type: integer, description: "Positive adds stock, negative removes. Cannot take stock below zero." }
+        reason: { type: string, enum: [initial, purchase, adjustment, return, damage] }
+        note: { type: string, maxLength: 300 }
+    DashboardSummary:
+      type: object
+      properties:
+        orders_today: { type: integer }
+        revenue_today_paise: { $ref: "#/components/schemas/Paise" }
+        orders_30d: { type: integer }
+        revenue_30d_paise: { $ref: "#/components/schemas/Paise" }
+        pending_shipments: { type: integer }
+        pending_b2b_applications: { type: integer }
+        unread_messages: { type: integer }
+        low_stock:
+          type: array
+          items:
+            type: object
+            properties:
+              sku: { type: string }
+              label: { type: string }
+              available: { type: integer }
+        top_variants_30d:
+          type: array
+          items:
+            type: object
+            properties:
+              sku: { type: string }
+              qty: { type: integer }
+              revenue_paise: { $ref: "#/components/schemas/Paise" }
+
+security: []

@@ -1,0 +1,70 @@
+/**
+ * SINGLE-SOURCE BRAND CONFIGURATION (ADR-0010)
+ *
+ * Replace the values in this file and the assets in `/public/brand/`
+ * to rebrand the entire platform in one swap.
+ */
+
+export const brand = {
+  name: "SOLARA",
+  fullName: "Solara Beverages India Pvt. Ltd.",
+  isPlaceholder: true,
+  tagline: "Refreshment, Crafted for Modern India.",
+  shortDescription:
+    "Bold botanical fizz and sun-ripened Indian citrus—sparkling craft soft drinks made for everyday moments.",
+  hero: {
+    eyebrow: "INDIA LAUNCH COLLECTION · 2026",
+    headlinePrefix: "REFRESH THE",
+    headlineLine2: "EVERYDAY",
+    headlineAccent: "Moment.",
+    subcopy:
+      "Two signature craft sparkling beverages—zesty Nagpur Mandarin & Yuzu and Spiced Botanical Cola—bottled cold with real botanicals.",
+    primaryCta: { label: "Explore the Drinks", href: "#products" },
+    secondaryCta: { label: "Our Story", href: "#story" },
+  },
+  intro: {
+    kicker: "OUR PURPOSE",
+    heading: "Real botanicals. Zero shortcuts. Crisp Indian craft.",
+    statement:
+      "At Solara, we're refreshing what it means to craft everyday drinks: one sip, story and moment at a time.",
+    ctaLabel: "Discover Our Company",
+    ctaHref: "/about",
+  },
+  colors: {
+    primary: "#E61E2A",
+    primaryDark: "#B9131E",
+    secondary: "#FF6B1A",
+    emerald: "#073F2A",
+    volt: "#C7F059",
+    ink: "#0E0E10",
+    inkMuted: "#52525B",
+    surface: "#FFFFFF",
+    surfaceAlt: "#F5F3EE",
+    border: "#E4E2DC",
+  },
+  logo: {
+    light: "/brand/logo-light.svg",
+    dark: "/brand/logo-dark.svg",
+    mark: "/brand/mark.svg",
+  },
+  social: {
+    instagram: "https://instagram.com",
+    youtube: "https://youtube.com",
+    linkedin: "https://linkedin.com",
+    x: "https://x.com",
+  },
+  contact: {
+    email: "hello@solara-beverages.example",
+    supportPhone: "+91 80000 00000",
+    city: "Mumbai, Maharashtra",
+  },
+  legal: {
+    companyName: "Solara Beverages India Pvt. Ltd. (Placeholder Entity)",
+    gstin: "27AABCS0000A1Z5 (Pending)",
+    fssai: "10026022000000 (Pending)",
+    address: "Level 8, One BKC, Bandra Kurla Complex, Mumbai 400051, India",
+    copyrightYear: 2026,
+  },
+} as const;
+
+export type BrandConfig = typeof brand;
