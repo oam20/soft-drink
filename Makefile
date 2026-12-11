@@ -1,4 +1,4 @@
-.PHONY: web-dev web-build web-lint web-typecheck
+.PHONY: web-dev web-build web-lint web-typecheck docker-build docker-up docker-down
 
 web-dev:
 	npm --prefix apps/web run dev
@@ -11,3 +11,12 @@ web-lint:
 
 web-typecheck:
 	npm --prefix apps/web run typecheck
+
+docker-build:
+	docker compose build
+
+docker-up:
+	docker compose up -d --build
+
+docker-down:
+	docker compose down
