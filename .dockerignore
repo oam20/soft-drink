@@ -6,8 +6,10 @@ out
 dist
 .env
 .env.*
-!apps/web/.env.example
+!.env.example
 *.tsbuildinfo
 .DS_Store
+soft-drink-docs
+Soft-Drink Website — Requirements & System Design.md
 The Coca-Cola Company.html
 The Coca-Cola Company_files

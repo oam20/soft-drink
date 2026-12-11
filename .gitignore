@@ -4,14 +4,16 @@ node_modules/
 out/
 dist/
 .env
-.env.local
+.env.*
+!.env.example
 *.tsbuildinfo
 *.pyc
 __pycache__/
 .venv/
 .DS_Store
 
-# Local visual reference files (never commit or deploy)
+# Local docs & visual reference files (kept on disk, excluded from frontend git repo)
+soft-drink-docs/
+Soft-Drink Website — Requirements & System Design.md
 The Coca-Cola Company.html
 The Coca-Cola Company_files/
-

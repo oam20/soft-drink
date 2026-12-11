@@ -1,16 +1,16 @@
-.PHONY: web-dev web-build web-lint web-typecheck docker-build docker-up docker-down
+.PHONY: dev build lint typecheck docker-build docker-up docker-down
 
-web-dev:
-	npm --prefix apps/web run dev
+dev:
+	npm run dev
 
-web-build:
-	npm --prefix apps/web run build
+build:
+	npm run build
 
-web-lint:
-	npm --prefix apps/web run lint
+lint:
+	npm run lint
 
-web-typecheck:
-	npm --prefix apps/web run typecheck
+typecheck:
+	npm run typecheck
 
 docker-build:
 	docker compose build

@@ -1,9 +1,0 @@
-node_modules
-.next
-.next-dev
-out
-.env
-.env.*
-!.env.example
-*.tsbuildinfo
-.DS_Store
