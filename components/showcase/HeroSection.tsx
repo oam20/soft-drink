@@ -41,7 +41,7 @@ export function HeroSection() {
   return (
     <section
       aria-label="Brand showcase hero"
-      className="relative flex min-h-[100svh] items-center overflow-hidden pb-6 pt-20 sm:pb-8 sm:pt-24 lg:pb-12 lg:pt-28"
+      className="relative flex min-h-[100svh] items-center overflow-hidden pb-6 pt-24 sm:pb-8 sm:pt-24 lg:pb-8 lg:pt-[104px]"
     >
       {/* Subtle rising fizz particles over the fixed gradient */}
       {tier !== "none" && (
@@ -124,7 +124,7 @@ export function HeroSection() {
               {heroSlides.map((slide, idx) => (
                 <SwiperSlide key={slide.id}>
                   <div
-                    className="relative flex min-h-[calc(100svh-6.75rem)] flex-col justify-end overflow-hidden p-6 text-white sm:min-h-[600px] sm:p-10 lg:h-[calc(100svh-8.5rem)] lg:max-h-[700px] lg:min-h-[580px]"
+                    className="relative flex min-h-[calc(100svh-7.5rem)] flex-col justify-end overflow-hidden p-6 text-white sm:min-h-[560px] sm:p-10 lg:h-[clamp(440px,calc(100svh-9rem),680px)] lg:min-h-0"
                     style={{ backgroundColor: slide.heroBgHex }}
                   >
                     <Image
