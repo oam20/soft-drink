@@ -2,8 +2,19 @@
  * SINGLE-SOURCE BRAND CONFIGURATION (ADR-0010)
  *
  * Replace the values in this file and the assets in `/public/brand/`
+ * (or set NEXT_PUBLIC_ASSET_BASE_URL to your Supabase Storage CDN bucket URL)
  * to rebrand the entire platform in one swap.
  */
+
+const ASSET_BASE_URL = (
+  process.env.NEXT_PUBLIC_ASSET_BASE_URL ||
+  "https://ntezwobrqzxivwyrufof.supabase.co/storage/v1/object/public/brand"
+).replace(/\/+$/, "");
+
+export function brandAsset(file: string): string {
+  const cleanFile = file.replace(/^\/+/, "");
+  return `${ASSET_BASE_URL}/${cleanFile}`;
+}
 
 export const brand = {
   name: "SOLARA",
@@ -43,9 +54,9 @@ export const brand = {
     border: "#E4E2DC",
   },
   logo: {
-    light: "/brand/logo-light.svg",
-    dark: "/brand/logo-dark.svg",
-    mark: "/brand/mark.svg",
+    light: brandAsset("logo-light.svg"),
+    dark: brandAsset("logo-dark.svg"),
+    mark: brandAsset("mark.svg"),
   },
   social: {
     instagram: "https://instagram.com",

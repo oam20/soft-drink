@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, MapPin } from "lucide-react";
+import { brandAsset } from "@/config/brand";
 import { careerTiles } from "@/config/showcase-data";
 import { useMotionTier } from "@/lib/use-motion-tier";
 import { Reveal } from "./Reveal";
@@ -35,7 +36,7 @@ export function CareersSection() {
           {/* Left: Studio Culture Photo */}
           <div className="relative min-h-[340px] overflow-hidden lg:col-span-5 lg:min-h-full">
             <Image
-              src="/brand/careers-studio.jpg"
+              src={brandAsset("careers-studio.jpg")}
               alt="Creative beverage studio team collaborating around chilled glass soda bottles and citrus"
               fill
               sizes="(max-width: 1024px) 100vw, 45vw"

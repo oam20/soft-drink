@@ -9,8 +9,10 @@ RUN npm ci
 FROM base AS builder
 ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+ARG NEXT_PUBLIC_ASSET_BASE_URL=https://ntezwobrqzxivwyrufof.supabase.co/storage/v1/object/public/brand
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_ASSET_BASE_URL=$NEXT_PUBLIC_ASSET_BASE_URL
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

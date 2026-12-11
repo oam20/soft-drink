@@ -1,3 +1,5 @@
+import { brandAsset } from "./brand";
+
 export interface HeroSlide {
   id: string;
   tag: string;
@@ -89,7 +91,7 @@ export const heroSlides: HeroSlide[] = [
     voltHex: "#C7F059",
     pageGradient:
       "radial-gradient(circle at 16% 74%, rgba(255, 86, 36, 0.92) 0%, rgba(255, 126, 70, 0.56) 34%, transparent 66%), radial-gradient(circle at 86% 16%, rgba(255, 228, 200, 0.96) 0%, rgba(255, 182, 134, 0.45) 42%, transparent 72%), linear-gradient(125deg, #ff6333 0%, #ff9362 40%, #ffc8a8 74%, #fdecd9 100%)",
-    image: "/brand/hero-citrus-shoot.jpg",
+    image: brandAsset("hero-citrus-shoot.jpg"),
     ctaLabel: "Taste Citrus Spark",
     ctaHref: "#products",
   },
@@ -104,7 +106,7 @@ export const heroSlides: HeroSlide[] = [
     voltHex: "#FFD166",
     pageGradient:
       "radial-gradient(circle at 18% 72%, rgba(214, 40, 68, 0.88) 0%, rgba(235, 92, 114, 0.52) 35%, transparent 66%), radial-gradient(circle at 86% 14%, rgba(253, 224, 212, 0.95) 0%, rgba(244, 158, 168, 0.44) 44%, transparent 74%), linear-gradient(125deg, #dc3854 0%, #ed7c8e 40%, #f8bec6 74%, #fdebed 100%)",
-    image: "/brand/hero-cola-shoot.jpg",
+    image: brandAsset("hero-cola-shoot.jpg"),
     ctaLabel: "Explore Botanical Cola",
     ctaHref: "#products",
   },
@@ -119,7 +121,7 @@ export const heroSlides: HeroSlide[] = [
     voltHex: "#6EE7B7",
     pageGradient:
       "radial-gradient(circle at 16% 74%, rgba(22, 163, 108, 0.88) 0%, rgba(76, 198, 146, 0.52) 35%, transparent 66%), radial-gradient(circle at 86% 16%, rgba(246, 236, 214, 0.96) 0%, rgba(182, 234, 198, 0.46) 44%, transparent 74%), linear-gradient(125deg, #27b37a 0%, #6fd4a4 40%, #c4ecd4 74%, #f4f6ec 100%)",
-    image: "/brand/vision-lifestyle.jpg",
+    image: brandAsset("vision-lifestyle.jpg"),
     ctaLabel: "Partner as Retailer",
     ctaHref: "/b2b",
   },
@@ -152,7 +154,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#FF5A1F",
     themeAccent: "#0E0E10",
     themeInk: "#FFFFFF",
-    image: "/brand/can-citrus.svg",
+    image: brandAsset("can-citrus.svg"),
     inStock: true,
     stockCount: 140,
   },
@@ -182,7 +184,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#C8102E",
     themeAccent: "#0E0E10",
     themeInk: "#FFFFFF",
-    image: "/brand/can-cola.svg",
+    image: brandAsset("can-cola.svg"),
     inStock: true,
     stockCount: 95,
   },
@@ -212,7 +214,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#F59E0B",
     themeAccent: "#0E0E10",
     themeInk: "#0E0E10",
-    image: "/brand/pack-citrus-6.svg",
+    image: brandAsset("pack-citrus-6.svg"),
     inStock: true,
     stockCount: 48,
   },
@@ -242,7 +244,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#7C3AED",
     themeAccent: "#FFFFFF",
     themeInk: "#FFFFFF",
-    image: "/brand/pack-cola-6.svg",
+    image: brandAsset("pack-cola-6.svg"),
     inStock: true,
     stockCount: 36,
   },
@@ -272,7 +274,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#059669",
     themeAccent: "#C7F059",
     themeInk: "#FFFFFF",
-    image: "/brand/bottle-citrus.svg",
+    image: brandAsset("bottle-citrus.svg"),
     inStock: true,
     stockCount: 8,
   },
@@ -302,7 +304,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#1D4ED8",
     themeAccent: "#FFFFFF",
     themeInk: "#FFFFFF",
-    image: "/brand/crate-pack.svg",
+    image: brandAsset("crate-pack.svg"),
     inStock: true,
     stockCount: 24,
   },
@@ -323,7 +325,7 @@ export const newsItems: NewsItem[] = [
     expandedBody:
       "Following 14 months of sensory trials with Indian citrus growers and spice cooperatives, our first production run enters retail and direct online commerce simultaneously. Every batch carries full QR traceability, FSSAI-verified nutrition declarations, and recyclable aluminium cans.",
     accentHex: "#E61E2A",
-    image: "/brand/vision-lifestyle.jpg",
+    image: brandAsset("vision-lifestyle.jpg"),
   },
   {
     id: "news-2",
@@ -339,7 +341,7 @@ export const newsItems: NewsItem[] = [
     expandedBody:
       "Our new high-speed canning line pairs closed-loop water recovery with nitrogen-dosed slim aluminium cans, reducing logistics emissions per litre while locking in micro-fine carbonation across interstate routes.",
     accentHex: "#0E0E10",
-    image: "/brand/logo-dark.svg",
+    image: brandAsset("logo-dark.svg"),
   },
   {
     id: "news-3",
@@ -355,7 +357,7 @@ export const newsItems: NewsItem[] = [
     expandedBody:
       "Lightweight 250 ml aluminium cans chill faster, lower transport emissions per litre across interstate corridors, and re-enter the recycling stream in under 60 days. Our bottling facility pairs rainwater harvesting with closed-loop CIP water recovery.",
     accentHex: "#FF5A1F",
-    image: "/brand/hero-citrus-shoot.jpg",
+    image: brandAsset("hero-citrus-shoot.jpg"),
   },
   {
     id: "news-4",
@@ -371,7 +373,7 @@ export const newsItems: NewsItem[] = [
     expandedBody:
       "Retailers and HoReCa operators can apply online in under two minutes with their 15-digit GSTIN. Once verified by our trade desk, wholesale tier pricing and 24-can cases appear automatically alongside automated GST tax breakups.",
     accentHex: "#C8102E",
-    image: "/brand/hero-cola-shoot.jpg",
+    image: brandAsset("hero-cola-shoot.jpg"),
   },
   {
     id: "news-5",
@@ -387,7 +389,7 @@ export const newsItems: NewsItem[] = [
     expandedBody:
       "Over 90 small-batch infusions tested green Malabar cardamom against toasted caramel and tamarind extract before locking the launch formula—crafted specifically to stay crisp over crystal ice.",
     accentHex: "#073F2A",
-    image: "/brand/careers-studio.jpg",
+    image: brandAsset("careers-studio.jpg"),
   },
 ];
 
@@ -399,7 +401,7 @@ export const videoCards: VideoCardItem[] = [
     caption: "Hover or tap to watch citrus oils & micro-bubbles ignite in real time.",
     duration: "0:12",
     accentHex: "#FF5A1F",
-    posterImage: "/brand/hero-citrus-shoot.jpg",
+    posterImage: brandAsset("hero-citrus-shoot.jpg"),
     videoType: "citrus-pour",
   },
   {
@@ -409,7 +411,7 @@ export const videoCards: VideoCardItem[] = [
     caption: "Tuned carbonation pressure keeps every glass pour lively from first sip.",
     duration: "0:15",
     accentHex: "#E61E2A",
-    posterImage: "/brand/hero-cola-shoot.jpg",
+    posterImage: brandAsset("hero-cola-shoot.jpg"),
     videoType: "botanical-craft",
   },
   {
@@ -419,7 +421,7 @@ export const videoCards: VideoCardItem[] = [
     caption: "Zero single-use shrink sleeves; engineered for fast chill & recycling.",
     duration: "0:10",
     accentHex: "#10B981",
-    posterImage: "/brand/vision-lifestyle.jpg",
+    posterImage: brandAsset("vision-lifestyle.jpg"),
     videoType: "circular-can",
   },
 ];

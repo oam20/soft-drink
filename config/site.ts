@@ -1,4 +1,4 @@
-import { brand } from "./brand";
+import { brand, brandAsset } from "./brand";
 
 export interface NavSubLink {
   label: string;
@@ -35,7 +35,7 @@ export const siteConfig = {
       megaMenu: {
         title: "Our Company",
         blurb: `${brand.name} is reimagining India's everyday refreshment with real fruit extracts, micro-fine carbonation, and responsible packaging. Explore our story and craft.`,
-        image: "/brand/vision-lifestyle.jpg",
+        image: brandAsset("vision-lifestyle.jpg"),
         ctaLabel: "Learn More",
         ctaHref: "/about",
         links: [
@@ -72,7 +72,7 @@ export const siteConfig = {
         title: "Brands",
         blurb:
           "Two signature craft sparkling beverages—Citrus Spark and Botanical Cola—available across slim 250 ml cans, 600 ml glass bottles, and trade cases.",
-        image: "/brand/hero-citrus-shoot.jpg",
+        image: brandAsset("hero-citrus-shoot.jpg"),
         ctaLabel: "Learn More",
         ctaHref: "/products",
         links: [
@@ -107,7 +107,7 @@ export const siteConfig = {
         title: "Careers",
         blurb:
           "Join our beverage formulation labs, cold-chain operations, city trade teams, and creative design studio across Mumbai, Pune, Bengaluru, and Delhi NCR.",
-        image: "/brand/careers-studio.jpg",
+        image: brandAsset("careers-studio.jpg"),
         ctaLabel: "Learn More",
         ctaHref: "/careers",
         links: [
@@ -126,7 +126,7 @@ export const siteConfig = {
         title: "News",
         blurb:
           "Follow launch dispatches, modern-trade rollouts across Indian cities, circular packaging milestones, and retailer partnership announcements.",
-        image: "/brand/hero-cola-shoot.jpg",
+        image: brandAsset("hero-cola-shoot.jpg"),
         ctaLabel: "Learn More",
         ctaHref: "/#news",
         links: [
