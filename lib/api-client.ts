@@ -236,6 +236,40 @@ export const adminApi = {
     gst_rate_bps: number;
     status: "draft" | "active" | "archived";
   }) => apiRequest<ApiProduct>("/admin/products", { method: "POST", body: payload }),
+  updateProduct: (
+    productId: string,
+    payload: {
+      slug: string;
+      name: string;
+      tagline?: string | null;
+      hsn_code: string;
+      gst_rate_bps: number;
+      status: "draft" | "active" | "archived";
+    },
+  ) =>
+    apiRequest<ApiProduct>(`/admin/products/${productId}`, {
+      method: "PUT",
+      body: payload,
+    }),
+  archiveProduct: (productId: string) =>
+    apiRequest<void>(`/admin/products/${productId}`, { method: "DELETE" }),
+  createVariant: (
+    productId: string,
+    payload: {
+      sku: string;
+      label: string;
+      size_ml: number;
+      pack_qty: number;
+      mrp_paise: number;
+      price_paise: number;
+      stock_on_hand: number;
+      low_stock_threshold?: number;
+    },
+  ) =>
+    apiRequest<ApiVariant>(`/admin/products/${productId}/variants`, {
+      method: "POST",
+      body: payload,
+    }),
   adjustStock: (
     variantId: string,
     payload: {
