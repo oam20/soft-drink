@@ -560,7 +560,15 @@ export default function CheckoutPage() {
                     </dd>
                   </div>
                   <div className="flex justify-between text-[#0E0E10]/75">
-                    <dt>Shipping</dt>
+                    <dt>
+                      Shipping{" "}
+                      {cart.summary.free_shipping_remaining_paise != null &&
+                        cart.summary.free_shipping_remaining_paise > 0 && (
+                          <span className="block text-[11px] font-normal text-[#0E0E10]/55">
+                            Add {formatINR(cart.summary.free_shipping_remaining_paise)} more for free delivery
+                          </span>
+                        )}
+                    </dt>
                     <dd className="font-semibold text-[#0E0E10]">
                       {cart.summary.shipping_paise === 0
                         ? "FREE"

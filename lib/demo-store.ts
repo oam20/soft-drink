@@ -45,11 +45,27 @@ interface DemoState {
 }
 
 function mapServerLineToDemoItem(line: ApiCartLine): DemoCartItem {
-  const matched = showcaseProducts.find(
-    (p) => productSkuMeta[p.id]?.sku === line.sku || p.slug === line.product_slug
-  );
+  const matched =
+    showcaseProducts.find((p) => productSkuMeta[p.id]?.sku === line.sku) ??
+    showcaseProducts.find(
+      (p) =>
+        p.slug === line.product_slug && p.variantLabel === line.variant_label
+    );
   if (matched) {
-    return { product: matched, qty: line.qty, serverLineId: line.id };
+    return {
+      product: {
+        ...matched,
+        id: matched.id,
+        name: line.product_name || matched.name,
+        variantLabel: line.variant_label || matched.variantLabel,
+        pricePaise: line.unit_price_paise,
+        image: line.image_url || matched.image,
+        inStock: line.max_qty > 0,
+        stockCount: line.max_qty,
+      },
+      qty: line.qty,
+      serverLineId: line.id,
+    };
   }
   const fallbackProduct: ShowcaseProduct = {
     id: line.variant_id,
