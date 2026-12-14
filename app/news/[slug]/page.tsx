@@ -85,7 +85,7 @@ export default async function NewsArticlePage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <main className="mx-auto max-w-[1120px] px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         <Link
           href="/news"
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/65 bg-white/60 px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] backdrop-blur-xl transition-colors hover:bg-white"
@@ -214,7 +214,7 @@ export default async function NewsArticlePage({
             ))}
           </div>
         </section>
-      </main>
+      </div>
     </ShowcaseShell>
   );
 }

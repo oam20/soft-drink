@@ -57,7 +57,7 @@ export default async function LegalDocumentPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <main className="mx-auto max-w-[1040px] px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1040px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         {/* Legal Nav Pills */}
         <nav aria-label="Legal and compliance policies" className="flex flex-wrap gap-2">
           {allDocs.map((item) => {
@@ -115,7 +115,7 @@ export default async function LegalDocumentPage({
             {brand.legal.gstin}
           </div>
         </article>
-      </main>
+      </div>
     </ShowcaseShell>
   );
 }

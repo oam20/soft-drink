@@ -19,7 +19,7 @@ export function NewsroomClient() {
   }, [filter]);
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1640px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
       <Reveal>
         <div className="rounded-[32px] border border-white/65 bg-white/60 p-6 backdrop-blur-2xl sm:p-10">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/75 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
@@ -131,6 +131,6 @@ export function NewsroomClient() {
           </Reveal>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

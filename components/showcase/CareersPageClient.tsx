@@ -26,7 +26,7 @@ export function CareersPageClient() {
   const totalOpenings = careerTiles.reduce((sum, tile) => sum + tile.openRoles, 0);
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1640px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
       {/* Hero Banner */}
       <section
         aria-labelledby="careers-page-heading"
@@ -238,6 +238,6 @@ export function CareersPageClient() {
           })}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
