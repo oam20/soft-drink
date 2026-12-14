@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowLeft,
@@ -24,7 +25,7 @@ import {
   checkPincodeServiceability,
   productSkuMeta,
 } from "@/config/phase2-data";
-import { API_BASE_URL } from "@/lib/api-client";
+import { API_BASE_URL, catalogApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 
 export function ProductDetailClient({
@@ -32,10 +33,30 @@ export function ProductDetailClient({
 }: {
   product: ShowcaseProduct;
 }) {
+  const liveProductQuery = useQuery({
+    queryKey: queryKeys.catalogProduct(product.slug),
+    queryFn: () => catalogApi.getProduct(product.slug),
+    retry: false,
+  });
+
+  const liveMedia = liveProductQuery.data?.media;
   const meta = productSkuMeta[product.id];
-  const gallery = meta?.gallery ?? [
+  const baseGallery = meta?.gallery ?? [
     { src: product.image, alt: product.name, label: "Product" },
   ];
+  const gallery =
+    liveMedia && liveMedia.length > 0
+      ? liveMedia.map((m, idx) => ({
+          src: m.url,
+          alt: m.alt || product.name,
+          label: idx === 0 ? "Primary" : `View ${idx + 1}`,
+        }))
+      : baseGallery;
+
+  const resolvedProduct: ShowcaseProduct =
+    liveMedia && liveMedia.length > 0
+      ? { ...product, image: liveMedia[0].url }
+      : product;
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
@@ -45,9 +66,9 @@ export function ProductDetailClient({
   const { addToCart } = useDemoStore();
   const siblingVariants = showcaseProducts.filter((p) => p.line === product.line);
 
-  const isLowStock = product.stockCount > 0 && product.stockCount <= 10;
-  const isOut = !product.inStock || product.stockCount === 0;
-  const savingsPaise = Math.max(0, product.mrpPaise - product.pricePaise);
+  const isLowStock = resolvedProduct.stockCount > 0 && resolvedProduct.stockCount <= 10;
+  const isOut = !resolvedProduct.inStock || resolvedProduct.stockCount === 0;
+  const savingsPaise = Math.max(0, resolvedProduct.mrpPaise - resolvedProduct.pricePaise);
 
   const lookupPincode = async (rawPin: string) => {
     const clean = rawPin.trim();
@@ -301,14 +322,14 @@ export function ProductDetailClient({
               <button
                 type="button"
                 disabled={isOut}
-                onClick={() => addToCart(product, qty)}
+                onClick={() => addToCart(resolvedProduct, qty)}
                 className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#0E0E10] px-8 py-3 text-base font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Package className="h-4 w-4" />
                 <span>
                   {isOut
                     ? "Currently Out of Stock"
-                    : `Add to Bag · ${formatINR(product.pricePaise * qty)}`}
+                    : `Add to Bag · ${formatINR(resolvedProduct.pricePaise * qty)}`}
                 </span>
               </button>
             </div>

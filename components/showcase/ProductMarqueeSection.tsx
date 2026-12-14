@@ -7,9 +7,9 @@ import { ArrowUpRight, LayoutGrid, Plus } from "lucide-react";
 import {
   ShowcaseProduct,
   formatINR,
-  showcaseProducts,
 } from "@/config/showcase-data";
 import { useDemoStore } from "@/lib/demo-store";
+import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { useMotionTier } from "@/lib/use-motion-tier";
 import { Reveal } from "./Reveal";
 
@@ -76,28 +76,29 @@ export function ProductMarqueeSection() {
   const tier = useMotionTier();
   const [showGridView, setShowGridView] = useState(false);
   const { setQuickViewProduct, addToCart } = useDemoStore();
+  const liveProducts = useLiveCatalogProducts();
 
   const isStatic = tier === "none" || showGridView;
 
   const row1Tokens: MarqueeToken[] = [
-    { key: "r1-1", displayLabel: "Citrus Spark", product: showcaseProducts[0] },
-    { key: "r1-2", displayLabel: "Botanical Cola", product: showcaseProducts[1] },
-    { key: "r1-3", displayLabel: "Citrus Reserve", product: showcaseProducts[4] },
-    { key: "r1-4", displayLabel: "Spark 6-Pack", product: showcaseProducts[2] },
+    { key: "r1-1", displayLabel: "Citrus Spark", product: liveProducts[0] },
+    { key: "r1-2", displayLabel: "Botanical Cola", product: liveProducts[1] },
+    { key: "r1-3", displayLabel: "Citrus Reserve", product: liveProducts[4] },
+    { key: "r1-4", displayLabel: "Spark 6-Pack", product: liveProducts[2] },
   ];
 
   const row2Tokens: MarqueeToken[] = [
-    { key: "r2-1", displayLabel: "Cola 6-Pack", product: showcaseProducts[3] },
-    { key: "r2-2", displayLabel: "Solara Craft", product: showcaseProducts[0] },
-    { key: "r2-3", displayLabel: "Party Case", product: showcaseProducts[5] },
-    { key: "r2-4", displayLabel: "Spiced Cola", product: showcaseProducts[1] },
+    { key: "r2-1", displayLabel: "Cola 6-Pack", product: liveProducts[3] },
+    { key: "r2-2", displayLabel: "Solara Craft", product: liveProducts[0] },
+    { key: "r2-3", displayLabel: "Party Case", product: liveProducts[5] },
+    { key: "r2-4", displayLabel: "Spiced Cola", product: liveProducts[1] },
   ];
 
   const row3Tokens: MarqueeToken[] = [
-    { key: "r3-1", displayLabel: "Mandarin Fizz", product: showcaseProducts[2] },
-    { key: "r3-2", displayLabel: "Glass Reserve", product: showcaseProducts[4] },
-    { key: "r3-3", displayLabel: "24-Can Pack", product: showcaseProducts[5] },
-    { key: "r3-4", displayLabel: "Cardamom Cola", product: showcaseProducts[3] },
+    { key: "r3-1", displayLabel: "Mandarin Fizz", product: liveProducts[2] },
+    { key: "r3-2", displayLabel: "Glass Reserve", product: liveProducts[4] },
+    { key: "r3-3", displayLabel: "24-Can Pack", product: liveProducts[5] },
+    { key: "r3-4", displayLabel: "Cardamom Cola", product: liveProducts[3] },
   ];
 
   return (
@@ -121,7 +122,7 @@ export function ProductMarqueeSection() {
       {isStatic ? (
         <div className="mx-auto mt-12 max-w-[1640px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {showcaseProducts.map((product) => (
+            {liveProducts.map((product) => (
               <motion.div
                 key={product.id}
                 layout={tier !== "none"}

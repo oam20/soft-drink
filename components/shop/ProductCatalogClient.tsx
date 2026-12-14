@@ -5,29 +5,31 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Plus, ShieldCheck } from "lucide-react";
-import { formatINR, showcaseProducts } from "@/config/showcase-data";
+import { formatINR } from "@/config/showcase-data";
 import { productSkuMeta } from "@/config/phase2-data";
 import { useDemoStore } from "@/lib/demo-store";
+import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { useMotionTier } from "@/lib/use-motion-tier";
 
-const tabs = [
-  { id: "all", label: "All Formats (6)" },
-  { id: "citrus", label: "Citrus Spark" },
-  { id: "cola", label: "Botanical Cola" },
-  { id: "packs", label: "6-Packs & Cases" },
-] as const;
-
-type TabId = (typeof tabs)[number]["id"];
+type TabId = "all" | "citrus" | "cola" | "packs";
 
 export function ProductCatalogClient() {
   const tier = useMotionTier();
   const [activeTab, setActiveTab] = useState<TabId>("all");
   const { addToCart } = useDemoStore();
+  const liveProducts = useLiveCatalogProducts();
+
+  const tabs: ReadonlyArray<{ id: TabId; label: string }> = [
+    { id: "all", label: `All Formats (${liveProducts.length})` },
+    { id: "citrus", label: "Citrus Spark" },
+    { id: "cola", label: "Botanical Cola" },
+    { id: "packs", label: "6-Packs & Cases" },
+  ];
 
   const items =
     activeTab === "all"
-      ? showcaseProducts
-      : showcaseProducts.filter((p) => p.category === activeTab);
+      ? liveProducts
+      : liveProducts.filter((p) => p.category === activeTab);
 
   return (
     <div className="mx-auto max-w-[1640px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">

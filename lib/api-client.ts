@@ -63,16 +63,29 @@ export interface ApiVariant {
   is_active: boolean;
 }
 
+export interface ApiMedia {
+  id?: string | null;
+  kind: "image" | "video";
+  url: string;
+  alt: string | null;
+  width?: number | null;
+  height?: number | null;
+  sort_order?: number;
+}
+
 export interface ApiProduct {
   id: string;
   slug: string;
   name: string;
   tagline: string | null;
   description: string | null;
+  ingredients?: string | null;
+  nutrition?: Record<string, string> | null;
   hsn_code: string;
   gst_rate_bps: number;
   status: "draft" | "active" | "archived";
   theme_color: string | null;
+  media?: ApiMedia[];
   variants: ApiVariant[];
 }
 
@@ -243,10 +256,19 @@ export async function apiRequest<T>(
   } = {},
 ): Promise<T> {
   const method = options.method || "GET";
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
   const headers: Record<string, string> = { ...(options.headers || {}) };
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !isFormData) {
     headers["Content-Type"] = "application/json";
   }
+
+  const requestBody =
+    options.body === undefined
+      ? undefined
+      : isFormData
+        ? (options.body as FormData)
+        : JSON.stringify(options.body);
 
   const needsCsrf = options.requiresCsrf ?? method !== "GET";
   if (needsCsrf) {
@@ -259,7 +281,7 @@ export async function apiRequest<T>(
       method,
       headers,
       credentials: "include",
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: requestBody,
     });
   } catch {
     throw new ApiProblemError({
@@ -277,7 +299,7 @@ export async function apiRequest<T>(
       method,
       headers,
       credentials: "include",
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: requestBody,
     });
   }
 
@@ -334,6 +356,17 @@ export const authApi = {
     apiRequest<void>(`/me/addresses/${id}`, { method: "DELETE" }),
 };
 
+export const catalogApi = {
+  listProducts: () =>
+    apiRequest<{ data: ApiProduct[] }>("/products?page=1&page_size=50", {
+      requiresCsrf: false,
+    }),
+  getProduct: (slug: string) =>
+    apiRequest<ApiProduct>(`/products/${encodeURIComponent(slug)}`, {
+      requiresCsrf: false,
+    }),
+};
+
 export const adminApi = {
   summary: () =>
     apiRequest<ApiDashboardSummary>("/admin/dashboard/summary", {
@@ -347,6 +380,9 @@ export const adminApi = {
     slug: string;
     name: string;
     tagline?: string;
+    description?: string;
+    ingredients?: string;
+    theme_color?: string;
     hsn_code: string;
     gst_rate_bps: number;
     status: "draft" | "active" | "archived";
@@ -357,6 +393,9 @@ export const adminApi = {
       slug: string;
       name: string;
       tagline?: string | null;
+      description?: string | null;
+      ingredients?: string | null;
+      theme_color?: string | null;
       hsn_code: string;
       gst_rate_bps: number;
       status: "draft" | "active" | "archived";
@@ -365,6 +404,29 @@ export const adminApi = {
     apiRequest<ApiProduct>(`/admin/products/${productId}`, {
       method: "PUT",
       body: payload,
+    }),
+  uploadProductImage: (
+    productId: string,
+    file: File,
+    opts?: { alt?: string; replacePrimary?: boolean },
+  ) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (opts?.alt) {
+      formData.append("alt", opts.alt);
+    }
+    formData.append(
+      "replace_primary",
+      String(opts?.replacePrimary ?? true),
+    );
+    return apiRequest<ApiProduct>(`/admin/products/${productId}/media/upload`, {
+      method: "POST",
+      body: formData,
+    });
+  },
+  deleteProductMedia: (productId: string, mediaId: string) =>
+    apiRequest<ApiProduct>(`/admin/products/${productId}/media/${mediaId}`, {
+      method: "DELETE",
     }),
   archiveProduct: (productId: string) =>
     apiRequest<void>(`/admin/products/${productId}`, { method: "DELETE" }),
@@ -499,6 +561,8 @@ export const ordersApi = {
 export const queryKeys = {
   me: ["auth", "me"] as const,
   addresses: ["auth", "addresses"] as const,
+  catalogProducts: ["catalog", "products"] as const,
+  catalogProduct: (slug: string) => ["catalog", "product", slug] as const,
   cart: ["commerce", "cart"] as const,
   orders: ["commerce", "orders"] as const,
   orderDetail: (orderNo: string) => ["commerce", "order", orderNo] as const,

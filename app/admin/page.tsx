@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,16 +10,20 @@ import {
   ArrowRight,
   Boxes,
   CheckCircle2,
+  ImagePlus,
   KeyRound,
   Lock,
   Mail,
   Minus,
   PackagePlus,
+  Pencil,
   Plus,
   Receipt,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   Truck,
+  Upload,
 } from "lucide-react";
 import { AdminShell, type AdminTabId } from "@/components/admin/AdminShell";
 import {
@@ -28,6 +33,7 @@ import {
   authApi,
   queryKeys,
 } from "@/lib/api-client";
+import { slugifyProductName } from "@/config/brand";
 import { formatINR } from "@/config/showcase-data";
 
 export default function AdminDashboardPage() {
@@ -45,8 +51,23 @@ export default function AdminDashboardPage() {
   const [showCreateProduct, setShowCreateProduct] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [newTagline, setNewTagline] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newThemeColor, setNewThemeColor] = useState("#FF5A1F");
   const [newStatus, setNewStatus] = useState<"draft" | "active">("draft");
+  const [newImageFile, setNewImageFile] = useState<File | null>(null);
+
+  // Edit Product form state
+  const [editProductId, setEditProductId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editSlug, setEditSlug] = useState("");
+  const [editTagline, setEditTagline] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editIngredients, setEditIngredients] = useState("");
+  const [editThemeColor, setEditThemeColor] = useState("#FF5A1F");
+  const [editStatus, setEditStatus] = useState<"draft" | "active" | "archived">("active");
+  const [uploadingProductId, setUploadingProductId] = useState<string | null>(null);
 
   // Add Variant modal/inline state
   const [variantProductId, setVariantProductId] = useState<string | null>(null);
@@ -118,6 +139,8 @@ export default function AdminDashboardPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.adminSummary }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminProducts }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.catalogProducts }),
+      queryClient.invalidateQueries({ queryKey: ["catalog", "product"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "order"] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAudit }),
@@ -199,19 +222,136 @@ export default function AdminDashboardPage() {
   });
 
   const createProductMutation = useMutation({
-    mutationFn: adminApi.createProduct,
-    onSuccess: async (created) => {
+    mutationFn: async ({
+      payload,
+      imageFile,
+    }: {
+      payload: Parameters<typeof adminApi.createProduct>[0];
+      imageFile: File | null;
+    }) => {
+      const created = await adminApi.createProduct(payload);
+      if (imageFile) {
+        try {
+          const withImage = await adminApi.uploadProductImage(
+            created.id,
+            imageFile,
+            { alt: created.name, replacePrimary: true },
+          );
+          return { product: withImage, uploadError: null as string | null };
+        } catch (uploadErr) {
+          return {
+            product: created,
+            uploadError:
+              uploadErr instanceof ApiProblemError
+                ? uploadErr.message
+                : "Product created, but image upload failed.",
+          };
+        }
+      }
+      return { product: created, uploadError: null as string | null };
+    },
+    onSuccess: async ({ product: created, uploadError }) => {
       setNewName("");
       setNewSlug("");
+      setSlugTouched(false);
       setNewTagline("");
+      setNewDescription("");
+      setNewThemeColor("#FF5A1F");
+      setNewImageFile(null);
       setShowCreateProduct(false);
-      setError(null);
-      setNotice(`Created product "${created.name}" (${created.status}).`);
+      if (uploadError) {
+        setError(uploadError);
+        setNotice(`Created product "${created.name}" (${created.status}) without image.`);
+      } else {
+        setError(null);
+        setNotice(
+          created.media?.length
+            ? `Created product "${created.name}" and uploaded image to products bucket.`
+            : `Created product "${created.name}" (${created.status}).`,
+        );
+      }
       await invalidateAdmin();
     },
     onError: (err) => {
       setError(
         err instanceof ApiProblemError ? err.message : "Could not create product.",
+      );
+    },
+  });
+
+  const updateProductDetailsMutation = useMutation({
+    mutationFn: ({
+      productId,
+      payload,
+    }: {
+      productId: string;
+      payload: Parameters<typeof adminApi.updateProduct>[1];
+    }) => adminApi.updateProduct(productId, payload),
+    onSuccess: async (updated) => {
+      setEditProductId(null);
+      setNotice(`Saved details for "${updated.name}".`);
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setError(
+        err instanceof ApiProblemError ? err.message : "Could not update product.",
+      );
+    },
+  });
+
+  const uploadProductImageMutation = useMutation({
+    mutationFn: ({
+      productId,
+      file,
+      alt,
+      replacePrimary,
+    }: {
+      productId: string;
+      file: File;
+      alt?: string;
+      replacePrimary: boolean;
+    }) => {
+      setUploadingProductId(productId);
+      return adminApi.uploadProductImage(productId, file, {
+        alt,
+        replacePrimary,
+      });
+    },
+    onSuccess: async (updated) => {
+      setUploadingProductId(null);
+      setError(null);
+      const uploadedUrl = updated.media?.[updated.media.length - 1]?.url || "";
+      const filename = uploadedUrl.split("/").pop() || "image";
+      setNotice(
+        `Uploaded "${filename}" to Supabase products bucket for ${updated.name}.`,
+      );
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setUploadingProductId(null);
+      setError(
+        err instanceof ApiProblemError ? err.message : "Image upload failed.",
+      );
+    },
+  });
+
+  const deleteMediaMutation = useMutation({
+    mutationFn: ({
+      productId,
+      mediaId,
+    }: {
+      productId: string;
+      mediaId: string;
+    }) => adminApi.deleteProductMedia(productId, mediaId),
+    onSuccess: async (updated) => {
+      setError(null);
+      setNotice(`Removed image from "${updated.name}".`);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setError(
+        err instanceof ApiProblemError ? err.message : "Could not remove image.",
       );
     },
   });
@@ -507,12 +647,52 @@ export default function AdminDashboardPage() {
     setError(null);
     setNotice(null);
     createProductMutation.mutate({
-      name: newName,
-      slug: newSlug,
-      tagline: newTagline || undefined,
-      hsn_code: "22021010",
-      gst_rate_bps: 1800,
-      status: newStatus,
+      payload: {
+        name: newName.trim(),
+        slug: newSlug.trim(),
+        tagline: newTagline.trim() || undefined,
+        description: newDescription.trim() || undefined,
+        theme_color: newThemeColor || undefined,
+        hsn_code: "22021010",
+        gst_rate_bps: 1800,
+        status: newStatus,
+      },
+      imageFile: newImageFile,
+    });
+  };
+
+  const openEditProduct = (prod: ApiProduct) => {
+    if (editProductId === prod.id) {
+      setEditProductId(null);
+      return;
+    }
+    setEditProductId(prod.id);
+    setEditName(prod.name);
+    setEditSlug(prod.slug);
+    setEditTagline(prod.tagline || "");
+    setEditDescription(prod.description || "");
+    setEditIngredients(prod.ingredients || "");
+    setEditThemeColor(prod.theme_color || "#FF5A1F");
+    setEditStatus(prod.status);
+  };
+
+  const handleSaveProductEdit = (e: FormEvent, prod: ApiProduct) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    updateProductDetailsMutation.mutate({
+      productId: prod.id,
+      payload: {
+        name: editName.trim(),
+        slug: editSlug.trim(),
+        tagline: editTagline.trim() || null,
+        description: editDescription.trim() || null,
+        ingredients: editIngredients.trim() || null,
+        theme_color: editThemeColor || null,
+        hsn_code: prod.hsn_code,
+        gst_rate_bps: prod.gst_rate_bps,
+        status: editStatus,
+      },
     });
   };
 
@@ -768,80 +948,170 @@ export default function AdminDashboardPage() {
           {showCreateProduct && (
             <form
               onSubmit={handleCreateProduct}
-              className="grid gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs md:grid-cols-5"
+              className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs"
             >
-              <input
-                type="text"
-                required
-                placeholder="Product Name"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs font-medium outline-none focus:border-slate-900"
-              />
-              <input
-                type="text"
-                required
-                pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
-                placeholder="slug (e.g. ginger-zing)"
-                value={newSlug}
-                onChange={(e) => setNewSlug(e.target.value)}
-                className="min-h-[42px] rounded-lg border border-slate-200 px-3 font-mono text-xs outline-none focus:border-slate-900"
-              />
-              <input
-                type="text"
-                placeholder="Tagline (optional)"
-                value={newTagline}
-                onChange={(e) => setNewTagline(e.target.value)}
-                className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-slate-900"
-              />
-              <select
-                value={newStatus}
-                onChange={(e) => setNewStatus(e.target.value as "draft" | "active")}
-                className="min-h-[42px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold outline-none focus:border-slate-900"
-              >
-                <option value="draft">Draft</option>
-                <option value="active">Active</option>
-              </select>
-              <button
-                type="submit"
-                disabled={createProductMutation.isPending}
-                className="min-h-[42px] rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-              >
-                {createProductMutation.isPending ? "Saving..." : "Create Product"}
-              </button>
+              <div className="grid gap-3 md:grid-cols-4">
+                <input
+                  type="text"
+                  required
+                  placeholder="Product Name (e.g. Ginger Zing)"
+                  value={newName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewName(val);
+                    if (!slugTouched) {
+                      setNewSlug(slugifyProductName(val));
+                    }
+                  }}
+                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs font-medium outline-none focus:border-slate-900"
+                />
+                <input
+                  type="text"
+                  required
+                  pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
+                  placeholder="slug (e.g. ginger-zing)"
+                  value={newSlug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setNewSlug(e.target.value);
+                  }}
+                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 font-mono text-xs outline-none focus:border-slate-900"
+                />
+                <input
+                  type="text"
+                  placeholder="Tagline (optional)"
+                  value={newTagline}
+                  onChange={(e) => setNewTagline(e.target.value)}
+                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-slate-900"
+                />
+                <div className="flex items-center gap-2">
+                  <select
+                    value={newStatus}
+                    onChange={(e) => setNewStatus(e.target.value as "draft" | "active")}
+                    className="min-h-[42px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold outline-none focus:border-slate-900"
+                  >
+                    <option value="draft">Draft</option>
+                    <option value="active">Active</option>
+                  </select>
+                  <input
+                    type="color"
+                    aria-label="Theme accent color"
+                    value={newThemeColor}
+                    onChange={(e) => setNewThemeColor(e.target.value)}
+                    className="h-[42px] w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3">
+                <input
+                  type="text"
+                  placeholder="Description (optional)"
+                  value={newDescription}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-slate-900 md:col-span-2"
+                />
+                <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                  <span className="inline-flex items-center gap-2 truncate">
+                    <ImagePlus className="h-4 w-4 shrink-0 text-slate-500" />
+                    {newImageFile ? newImageFile.name : "Upload Product Image (PNG/JPG/WebP/SVG)"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    className="sr-only"
+                    onChange={(e) => setNewImageFile(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <p className="text-[11px] text-slate-500">
+                  Uploaded image is stored in the dedicated <code className="font-mono font-semibold text-slate-700">products</code> Supabase bucket as{" "}
+                  <code className="font-mono font-semibold text-slate-700">
+                    {slugifyProductName(newName || "product")}.
+                    {newImageFile?.name.split(".").pop()?.toLowerCase() || "png"}
+                  </code>
+                  .
+                </p>
+                <button
+                  type="submit"
+                  disabled={createProductMutation.isPending}
+                  className="min-h-[42px] rounded-lg bg-emerald-600 px-5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {createProductMutation.isPending ? "Saving..." : "Create Product"}
+                </button>
+              </div>
             </form>
           )}
 
           <div className="space-y-4">
-            {filteredProducts.map((prod) => (
+            {filteredProducts.map((prod) => {
+              const mediaList = prod.media ?? [];
+              const primaryMedia = mediaList[0];
+              const isUploading = uploadingProductId === prod.id;
+              const expectedPrefix = slugifyProductName(prod.name);
+              return (
               <div
                 key={prod.id}
                 className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                          prod.status === "active"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : prod.status === "archived"
-                              ? "bg-slate-200 text-slate-600"
-                              : "bg-amber-100 text-amber-800"
-                        }`}
-                      >
-                        {prod.status}
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-500">
-                        /{prod.slug} · HSN {prod.hsn_code} · GST {prod.gst_rate_bps / 100}%
-                      </span>
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white"
+                      style={
+                        prod.theme_color
+                          ? { backgroundColor: `${prod.theme_color}18` }
+                          : undefined
+                      }
+                    >
+                      {primaryMedia ? (
+                        <Image
+                          src={primaryMedia.url}
+                          alt={primaryMedia.alt || prod.name}
+                          width={56}
+                          height={56}
+                          unoptimized
+                          className="h-12 w-12 object-contain"
+                        />
+                      ) : (
+                        <ImagePlus className="h-5 w-5 text-slate-300" />
+                      )}
                     </div>
-                    <h3 className="mt-1 text-base font-bold text-slate-900">
-                      {prod.name}
-                    </h3>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                            prod.status === "active"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : prod.status === "archived"
+                                ? "bg-slate-200 text-slate-600"
+                                : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {prod.status}
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          /{prod.slug} · HSN {prod.hsn_code} · GST {prod.gst_rate_bps / 100}%
+                        </span>
+                      </div>
+                      <h3 className="mt-1 text-base font-bold text-slate-900">
+                        {prod.name}
+                      </h3>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEditProduct(prod)}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>{editProductId === prod.id ? "Close Edit" : "Edit"}</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() =>
@@ -881,6 +1151,205 @@ export default function AdminDashboardPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Product Images Bar (Supabase `products` bucket named after product name) */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {mediaList.length === 0 ? (
+                      <span className="text-xs text-slate-400">
+                        No image uploaded yet — expected filename{" "}
+                        <code className="font-mono text-slate-600">
+                          products/{expectedPrefix}.png
+                        </code>
+                      </span>
+                    ) : (
+                      mediaList.map((m, idx) => {
+                        const fileName = m.url.split("/").pop()?.split("?")[0] || "image";
+                        const bucketFolder = m.url.includes("/object/public/products/")
+                          ? "products"
+                          : "brand";
+                        return (
+                          <div
+                            key={m.id || `${m.url}-${idx}`}
+                            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5"
+                          >
+                            <Image
+                              src={m.url}
+                              alt={m.alt || prod.name}
+                              width={32}
+                              height={32}
+                              unoptimized
+                              className="h-8 w-8 rounded object-contain bg-white"
+                            />
+                            <div className="text-[11px] leading-tight">
+                              <p className="font-mono font-semibold text-slate-700">
+                                {bucketFolder}/{fileName}
+                              </p>
+                              <p className="text-[10px] text-slate-400">
+                                {idx === 0 ? "Primary" : `Gallery #${idx + 1}`}
+                              </p>
+                            </div>
+                            {m.id && (
+                              <button
+                                type="button"
+                                aria-label={`Delete image ${fileName}`}
+                                onClick={() =>
+                                  deleteMediaMutation.mutate({
+                                    productId: prod.id,
+                                    mediaId: m.id!,
+                                  })
+                                }
+                                className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                      <Upload className="h-3.5 w-3.5 text-slate-500" />
+                      <span>
+                        {isUploading
+                          ? "Uploading..."
+                          : primaryMedia
+                            ? "Replace Primary Image"
+                            : "Upload Primary Image"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        disabled={isUploading}
+                        className="sr-only"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            uploadProductImageMutation.mutate({
+                              productId: prod.id,
+                              file: f,
+                              alt: prod.name,
+                              replacePrimary: true,
+                            });
+                          }
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+
+                    {mediaList.length > 0 && (
+                      <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                        <ImagePlus className="h-3.5 w-3.5 text-slate-500" />
+                        <span>Add Gallery</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          disabled={isUploading}
+                          className="sr-only"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              uploadProductImageMutation.mutate({
+                                productId: prod.id,
+                                file: f,
+                                alt: `${prod.name} view`,
+                                replacePrimary: false,
+                              });
+                            }
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+
+                {editProductId === prod.id && (
+                  <form
+                    onSubmit={(e) => handleSaveProductEdit(e, prod)}
+                    className="grid gap-3 border-b border-slate-100 bg-slate-50 p-5 md:grid-cols-3"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      placeholder="Product Name"
+                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium"
+                    />
+                    <input
+                      type="text"
+                      required
+                      pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
+                      value={editSlug}
+                      onChange={(e) => setEditSlug(e.target.value)}
+                      placeholder="Slug"
+                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
+                    />
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={editStatus}
+                        onChange={(e) =>
+                          setEditStatus(
+                            e.target.value as "draft" | "active" | "archived",
+                          )
+                        }
+                        className="min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
+                      >
+                        <option value="draft">Draft</option>
+                        <option value="active">Active</option>
+                        <option value="archived">Archived</option>
+                      </select>
+                      <input
+                        type="color"
+                        aria-label="Theme color"
+                        value={editThemeColor}
+                        onChange={(e) => setEditThemeColor(e.target.value)}
+                        className="h-[40px] w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={editTagline}
+                      onChange={(e) => setEditTagline(e.target.value)}
+                      placeholder="Tagline"
+                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs md:col-span-3"
+                    />
+                    <textarea
+                      rows={2}
+                      value={editDescription}
+                      onChange={(e) => setEditDescription(e.target.value)}
+                      placeholder="Description"
+                      className="rounded-lg border border-slate-200 bg-white p-3 text-xs md:col-span-2"
+                    />
+                    <textarea
+                      rows={2}
+                      value={editIngredients}
+                      onChange={(e) => setEditIngredients(e.target.value)}
+                      placeholder="Ingredients list"
+                      className="rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                    />
+                    <div className="flex justify-end gap-2 md:col-span-3">
+                      <button
+                        type="button"
+                        onClick={() => setEditProductId(null)}
+                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={updateProductDetailsMutation.isPending}
+                        className="min-h-[38px] rounded-lg bg-slate-900 px-5 text-xs font-bold text-white hover:bg-black disabled:opacity-60"
+                      >
+                        {updateProductDetailsMutation.isPending ? "Saving..." : "Save Changes"}
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 {variantProductId === prod.id && (
                   <form
@@ -1010,7 +1479,8 @@ export default function AdminDashboardPage() {
                   </table>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

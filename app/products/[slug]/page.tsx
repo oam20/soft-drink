@@ -5,6 +5,25 @@ import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 import { brand } from "@/config/brand";
 import { showcaseProducts } from "@/config/showcase-data";
 import { productSkuMeta } from "@/config/phase2-data";
+import { API_BASE_URL, type ApiProduct } from "@/lib/api-client";
+import { apiProductToShowcaseFallback } from "@/lib/catalog-mapper";
+
+async function resolveProductBySlug(slug: string) {
+  const staticMatch = showcaseProducts.find((p) => p.slug === slug);
+  if (staticMatch) return staticMatch;
+
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/products/${encodeURIComponent(slug)}`,
+      { cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const apiProd = (await res.json()) as ApiProduct;
+    return apiProductToShowcaseFallback(apiProd);
+  } catch {
+    return null;
+  }
+}
 
 export function generateStaticParams() {
   return showcaseProducts.map((p) => ({ slug: p.slug }));
@@ -16,7 +35,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = showcaseProducts.find((p) => p.slug === slug);
+  const product = await resolveProductBySlug(slug);
   if (!product) {
     return { title: "Product Not Found" };
   }
@@ -38,7 +57,7 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = showcaseProducts.find((p) => p.slug === slug);
+  const product = await resolveProductBySlug(slug);
   if (!product) {
     notFound();
   }

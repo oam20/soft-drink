@@ -11,9 +11,29 @@ const ASSET_BASE_URL = (
   "https://ntezwobrqzxivwyrufof.supabase.co/storage/v1/object/public/brand"
 ).replace(/\/+$/, "");
 
+const PRODUCTS_ASSET_BASE_URL = (
+  process.env.NEXT_PUBLIC_PRODUCT_ASSET_BASE_URL ||
+  "https://ntezwobrqzxivwyrufof.supabase.co/storage/v1/object/public/products"
+).replace(/\/+$/, "");
+
 export function brandAsset(file: string): string {
   const cleanFile = file.replace(/^\/+/, "");
   return `${ASSET_BASE_URL}/${cleanFile}`;
+}
+
+export function slugifyProductName(name: string): string {
+  return (
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "product"
+  );
+}
+
+export function productAsset(file: string): string {
+  const cleanFile = file.replace(/^\/+/, "");
+  return `${PRODUCTS_ASSET_BASE_URL}/${cleanFile}`;
 }
 
 export const brand = {
