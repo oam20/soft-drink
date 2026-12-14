@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, MapPin, Plus, ShieldCheck, Trash2, User } from "lucide-react";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
-import { ApiProblemError, authApi, queryKeys } from "@/lib/api-client";
+import { ApiProblemError, authApi, ordersApi, queryKeys } from "@/lib/api-client";
+import { formatINR } from "@/config/showcase-data";
 
 export default function AccountPage() {
   const router = useRouter();
@@ -44,6 +45,14 @@ export default function AccountPage() {
     queryFn: authApi.listAddresses,
     enabled: Boolean(user),
   });
+
+  const ordersQuery = useQuery({
+    queryKey: queryKeys.orders,
+    queryFn: ordersApi.listMine,
+    enabled: Boolean(user),
+  });
+
+  const orders = ordersQuery.data?.data ?? [];
 
   const addresses = addressesQuery.data ?? [];
   const loading = meQuery.isLoading;
@@ -376,6 +385,57 @@ export default function AccountPage() {
                   )}
                 </div>
               </div>
+            </div>
+
+            {/* Order History */}
+            <div className="rounded-[28px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-bold text-[#0E0E10]">
+                  Order History ({orders.length})
+                </h2>
+                <Link
+                  href="/orders/track"
+                  className="text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] underline"
+                >
+                  Track by Order No
+                </Link>
+              </div>
+              {orders.length === 0 ? (
+                <p className="mt-3 text-sm text-[#0E0E10]/65">
+                  No orders placed yet.{" "}
+                  <Link href="/products" className="font-bold text-[#0E0E10] underline">
+                    Shop Drinks
+                  </Link>
+                </p>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {orders.map((order) => (
+                    <Link
+                      key={order.order_no}
+                      href={`/orders/${order.order_no}`}
+                      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/75 bg-white/80 p-4 transition-colors hover:bg-white"
+                    >
+                      <div>
+                        <p className="font-mono text-sm font-bold text-[#0E0E10]">
+                          {order.order_no}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#0E0E10]/65">
+                          {new Date(order.placed_at).toLocaleDateString("en-IN")} ·{" "}
+                          {order.item_count} item(s)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="rounded-full bg-[#0E0E10]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0E0E10]">
+                          {order.status.replace(/_/g, " ")}
+                        </span>
+                        <span className="text-sm font-extrabold text-[#0E0E10]">
+                          {formatINR(order.total_paise)}
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

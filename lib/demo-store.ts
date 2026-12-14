@@ -2,6 +2,8 @@
 
 import { create } from "zustand";
 import { ShowcaseProduct, showcaseProducts } from "@/config/showcase-data";
+import { productSkuMeta } from "@/config/phase2-data";
+import { cartApi } from "./api-client";
 
 export interface DemoCartItem {
   product: ShowcaseProduct;
@@ -38,7 +40,11 @@ export const useDemoStore = create<DemoState>((set) => ({
   openSearch: () => set({ isSearchOpen: true }),
   closeSearch: () => set({ isSearchOpen: false }),
   setQuickViewProduct: (product) => set({ quickViewProduct: product }),
-  addToCart: (product, qty = 1) =>
+  addToCart: (product, qty = 1) => {
+    const sku = productSkuMeta[product.id]?.sku;
+    if (sku && typeof window !== "undefined") {
+      void cartApi.addItem({ sku, qty }).catch(() => undefined);
+    }
     set((state) => {
       const existing = state.items.find((i) => i.product.id === product.id);
       if (existing) {
@@ -53,7 +59,8 @@ export const useDemoStore = create<DemoState>((set) => ({
         items: [...state.items, { product, qty }],
         isCartOpen: true,
       };
-    }),
+    });
+  },
   updateQty: (productId, qty) =>
     set((state) => ({
       items:

@@ -168,17 +168,26 @@ export function CartDrawer() {
             </dl>
 
             <p className="mt-3 rounded-xl bg-zinc-50 px-3 py-2 text-[11px] text-[var(--brand-ink-muted)]">
-              Showcase Preview: Live Razorpay checkout, pincode check, and GST invoices connect in Phase 4.
+              Final totals, pincode serviceability, and GST breakup are confirmed on the server at checkout.
             </p>
 
-            <Link
-              href="/products"
-              onClick={closeCart}
-              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand-ink)] text-sm font-bold text-white transition-colors hover:bg-zinc-800"
-            >
-              <span>Browse Full Catalog</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <Link
+                href="/products"
+                onClick={closeCart}
+                className="flex min-h-[48px] items-center justify-center rounded-full border border-zinc-200 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] hover:bg-zinc-50"
+              >
+                Add More
+              </Link>
+              <Link
+                href="/checkout"
+                onClick={closeCart}
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--brand-ink)] text-sm font-bold text-white transition-colors hover:bg-zinc-800"
+              >
+                <span>Checkout</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         )}
       </div>

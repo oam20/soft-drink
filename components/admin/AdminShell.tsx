@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Receipt,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 import type { ApiUser } from "@/lib/api-client";
 
-export type AdminTabId = "overview" | "catalog" | "inventory" | "audit";
+export type AdminTabId = "overview" | "catalog" | "inventory" | "orders" | "audit";
 
 const NAV_ITEMS: Array<{
   id: AdminTabId;
@@ -25,6 +26,7 @@ const NAV_ITEMS: Array<{
   icon: typeof LayoutDashboard;
 }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "orders", label: "Orders & Fulfillment", icon: Receipt },
   { id: "catalog", label: "Catalog & SKUs", icon: Package },
   { id: "inventory", label: "Inventory Stock", icon: Boxes },
   { id: "audit", label: "Audit Log", icon: Activity },

@@ -15,8 +15,10 @@ import {
   Minus,
   PackagePlus,
   Plus,
+  Receipt,
   ShieldAlert,
   ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { AdminShell, type AdminTabId } from "@/components/admin/AdminShell";
 import {
@@ -64,6 +66,12 @@ export default function AdminDashboardPage() {
   const [noteByVariant, setNoteByVariant] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // Admin Orders state
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>("");
+  const [selectedOrderNo, setSelectedOrderNo] = useState<string | null>(null);
+  const [shipCarrier, setShipCarrier] = useState("BlueDart Cold");
+  const [shipAwb, setShipAwb] = useState("");
+
   const meQuery = useQuery({
     queryKey: queryKeys.me,
     queryFn: authApi.me,
@@ -90,13 +98,81 @@ export default function AdminDashboardPage() {
     enabled: isAdmin,
   });
 
+  const ordersQuery = useQuery({
+    queryKey: queryKeys.adminOrders(orderStatusFilter || undefined, searchQuery || undefined),
+    queryFn: () =>
+      adminApi.listOrders({
+        status: orderStatusFilter || undefined,
+        q: searchQuery || undefined,
+      }),
+    enabled: isAdmin,
+  });
+
+  const orderDetailQuery = useQuery({
+    queryKey: queryKeys.adminOrderDetail(selectedOrderNo || ""),
+    queryFn: () => adminApi.getOrder(selectedOrderNo!),
+    enabled: Boolean(isAdmin && selectedOrderNo),
+  });
+
   const invalidateAdmin = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.adminSummary }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminProducts }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "order"] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAudit }),
     ]);
   };
+
+  const orderStatusMutation = useMutation({
+    mutationFn: ({ orderNo, to_status }: { orderNo: string; to_status: string }) =>
+      adminApi.transitionOrderStatus(orderNo, { to_status }),
+    onSuccess: async (updated) => {
+      setNotice(`Order ${updated.order_no} moved to ${updated.status}.`);
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setError(err instanceof ApiProblemError ? err.message : "Status update failed.");
+    },
+  });
+
+  const shipmentMutation = useMutation({
+    mutationFn: ({
+      orderNo,
+      carrier,
+      awb,
+    }: {
+      orderNo: string;
+      carrier: string;
+      awb?: string;
+    }) => adminApi.createShipment(orderNo, { carrier, awb: awb || undefined }),
+    onSuccess: async (sh) => {
+      setShipAwb("");
+      setNotice(`Shipment dispatched via ${sh.carrier}${sh.awb ? ` (${sh.awb})` : ""}.`);
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setError(err instanceof ApiProblemError ? err.message : "Could not record shipment.");
+    },
+  });
+
+  const refundMutation = useMutation({
+    mutationFn: ({ orderNo, amount_paise }: { orderNo: string; amount_paise: number }) =>
+      adminApi.issueRefund(orderNo, {
+        amount_paise,
+        reason: "Admin initiated refund",
+      }),
+    onSuccess: async (res) => {
+      setNotice(`Refund of ${formatINR(res.amount_paise)} processed.`);
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setError(err instanceof ApiProblemError ? err.message : "Refund failed.");
+    },
+  });
 
   const loginMutation = useMutation({
     mutationFn: authApi.login,
@@ -1075,6 +1151,203 @@ export default function AdminDashboardPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3B: ORDERS & FULFILLMENT */}
+      {activeTab === "orders" && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-2xs lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Receipt className="h-4 w-4 text-slate-700" />
+                <h2 className="text-sm font-bold text-slate-900">
+                  Orders ({ordersQuery.data?.data.length ?? 0})
+                </h2>
+              </div>
+              <select
+                aria-label="Filter orders by status"
+                value={orderStatusFilter}
+                onChange={(e) => setOrderStatusFilter(e.target.value)}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
+              >
+                <option value="">All Statuses</option>
+                <option value="pending_payment">Pending Payment</option>
+                <option value="paid">Paid</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="refunded">Refunded</option>
+              </select>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {(ordersQuery.data?.data ?? []).length === 0 ? (
+                <p className="p-6 text-xs text-slate-500">
+                  No orders matched current filter.
+                </p>
+              ) : (
+                (ordersQuery.data?.data ?? []).map((ord) => {
+                  const selected = selectedOrderNo === ord.order_no;
+                  return (
+                    <button
+                      key={ord.order_no}
+                      type="button"
+                      onClick={() => setSelectedOrderNo(ord.order_no)}
+                      className={`flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors ${
+                        selected ? "bg-slate-50" : "hover:bg-slate-50/70"
+                      }`}
+                    >
+                      <div>
+                        <p className="font-mono text-xs font-bold text-slate-900">
+                          {ord.order_no}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          {new Date(ord.placed_at).toLocaleString("en-IN")} ·{" "}
+                          {ord.item_count} item(s)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-800">
+                          {ord.status.replace(/_/g, " ")}
+                        </span>
+                        <span className="text-xs font-bold text-slate-900">
+                          {formatINR(ord.total_paise)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right: Order Fulfillment Detail Panel */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
+            {!selectedOrderNo || !orderDetailQuery.data ? (
+              <p className="py-10 text-center text-xs text-slate-500">
+                Select an order from the list to inspect items, change status, or record a shipment.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                <div className="border-b border-slate-100 pb-3">
+                  <p className="font-mono text-sm font-bold text-slate-900">
+                    {orderDetailQuery.data.order_no}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {orderDetailQuery.data.shipping_address.full_name} · +91{" "}
+                    {orderDetailQuery.data.contact_phone} ·{" "}
+                    {orderDetailQuery.data.shipping_address.city}{" "}
+                    {orderDetailQuery.data.shipping_address.pincode}
+                  </p>
+                </div>
+
+                <ul className="space-y-1.5 text-xs">
+                  {orderDetailQuery.data.items.map((it) => (
+                    <li key={it.sku} className="flex justify-between">
+                      <span className="text-slate-700">
+                        {it.product_name} ({it.variant_label}) × {it.qty}
+                      </span>
+                      <span className="font-semibold text-slate-900">
+                        {formatINR(it.line_gross_paise)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Quick Transition Controls */}
+                <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                  {orderDetailQuery.data.status === "paid" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        orderStatusMutation.mutate({
+                          orderNo: orderDetailQuery.data!.order_no,
+                          to_status: "processing",
+                        })
+                      }
+                      className="min-h-[36px] rounded-lg bg-slate-900 px-3 text-xs font-bold text-white"
+                    >
+                      Mark Processing
+                    </button>
+                  )}
+                  {orderDetailQuery.data.status === "shipped" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        orderStatusMutation.mutate({
+                          orderNo: orderDetailQuery.data!.order_no,
+                          to_status: "delivered",
+                        })
+                      }
+                      className="min-h-[36px] rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white"
+                    >
+                      Mark Delivered
+                    </button>
+                  )}
+                  {orderDetailQuery.data.payment_status === "paid" &&
+                    orderDetailQuery.data.status !== "refunded" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          refundMutation.mutate({
+                            orderNo: orderDetailQuery.data!.order_no,
+                            amount_paise: orderDetailQuery.data!.total_paise,
+                          })
+                        }
+                        className="min-h-[36px] rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                      >
+                        Issue Full Refund
+                      </button>
+                    )}
+                </div>
+
+                {/* Shipment Dispatch Form */}
+                {(orderDetailQuery.data.status === "paid" ||
+                  orderDetailQuery.data.status === "processing") && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      shipmentMutation.mutate({
+                        orderNo: orderDetailQuery.data!.order_no,
+                        carrier: shipCarrier,
+                        awb: shipAwb,
+                      });
+                    }}
+                    className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5"
+                  >
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                      <Truck className="h-3.5 w-3.5" />
+                      <span>Record Shipment</span>
+                    </p>
+                    <input
+                      type="text"
+                      required
+                      value={shipCarrier}
+                      onChange={(e) => setShipCarrier(e.target.value)}
+                      placeholder="Courier Carrier"
+                      className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={shipAwb}
+                      onChange={(e) => setShipAwb(e.target.value)}
+                      placeholder="AWB / Tracking No."
+                      className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={shipmentMutation.isPending}
+                      className="min-h-[38px] w-full rounded-lg bg-slate-900 text-xs font-bold text-white"
+                    >
+                      {shipmentMutation.isPending ? "Dispatching..." : "Dispatch & Notify"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

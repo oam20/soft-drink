@@ -96,6 +96,123 @@ export interface ApiAuditLog {
   created_at: string;
 }
 
+export interface ApiPricingSummary {
+  subtotal_paise: number;
+  discount_paise: number;
+  shipping_paise: number;
+  tax_included_paise: number;
+  total_paise: number;
+  free_shipping_remaining_paise: number | null;
+}
+
+export interface ApiCartLine {
+  id: string;
+  variant_id: string;
+  sku: string;
+  product_slug: string;
+  product_name: string;
+  variant_label: string;
+  image_url: string | null;
+  qty: number;
+  unit_price_paise: number;
+  line_total_paise: number;
+  max_qty: number;
+}
+
+export interface ApiCart {
+  id: string | null;
+  items: ApiCartLine[];
+  summary: ApiPricingSummary;
+  warnings: string[];
+}
+
+export interface ApiCheckoutResponse {
+  order_no: string;
+  razorpay_order_id: string;
+  razorpay_key_id: string;
+  amount_paise: number;
+  currency: string;
+  reservation_expires_at: string;
+  is_mock_mode: boolean;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+}
+
+export interface ApiOrderSummary {
+  order_no: string;
+  status: string;
+  payment_status: string;
+  total_paise: number;
+  item_count: number;
+  placed_at: string;
+}
+
+export interface ApiOrderItem {
+  sku: string;
+  product_name: string;
+  variant_label: string;
+  hsn_code: string;
+  qty: number;
+  unit_price_paise: number;
+  line_gross_paise: number;
+  gst_rate_bps: number;
+  taxable_value_paise: number;
+  cgst_paise: number;
+  sgst_paise: number;
+  igst_paise: number;
+}
+
+export interface ApiShipment {
+  id: string;
+  carrier: string;
+  awb: string | null;
+  tracking_url: string | null;
+  status: string;
+  shipped_at: string | null;
+  delivered_at: string | null;
+}
+
+export interface ApiOrderDetail extends ApiOrderSummary {
+  contact_email: string;
+  contact_phone: string;
+  shipping_address: Omit<ApiAddress, "id">;
+  place_of_supply_state: string;
+  seller_state_code: string;
+  seller_gstin: string;
+  seller_fssai: string;
+  summary: ApiPricingSummary;
+  items: ApiOrderItem[];
+  timeline: Array<{
+    status: string | null;
+    event_type: string;
+    note: string | null;
+    at: string;
+  }>;
+  shipments: ApiShipment[];
+  invoice_no: string | null;
+  invoice_available: boolean;
+}
+
+export interface ApiInvoiceData {
+  invoice_no: string;
+  order_no: string;
+  issued_at: string;
+  seller_name: string;
+  seller_gstin: string;
+  seller_fssai: string;
+  seller_state_code: string;
+  buyer_name: string;
+  buyer_email: string;
+  buyer_phone: string;
+  place_of_supply_state: string;
+  shipping_address: Omit<ApiAddress, "id">;
+  items: ApiOrderItem[];
+  summary: ApiPricingSummary;
+}
+
 let cachedCsrfToken: string | null = null;
 
 async function ensureCsrfToken(): Promise<string> {
@@ -122,10 +239,11 @@ export async function apiRequest<T>(
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     requiresCsrf?: boolean;
+    headers?: Record<string, string>;
   } = {},
 ): Promise<T> {
   const method = options.method || "GET";
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(options.headers || {}) };
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
@@ -281,12 +399,113 @@ export const adminApi = {
     ),
   auditLogs: () =>
     apiRequest<ApiAuditLog[]>("/admin/audit?limit=25", { requiresCsrf: false }),
+  listOrders: (params?: { status?: string; q?: string }) => {
+    const sp = new URLSearchParams({ page: "1", page_size: "50" });
+    if (params?.status) sp.set("status", params.status);
+    if (params?.q) sp.set("q", params.q);
+    return apiRequest<{ data: ApiOrderSummary[] }>(`/admin/orders?${sp.toString()}`, {
+      requiresCsrf: false,
+    });
+  },
+  getOrder: (orderNo: string) =>
+    apiRequest<ApiOrderDetail>(`/admin/orders/${encodeURIComponent(orderNo)}`, {
+      requiresCsrf: false,
+    }),
+  transitionOrderStatus: (orderNo: string, payload: { to_status: string; note?: string }) =>
+    apiRequest<ApiOrderDetail>(`/admin/orders/${encodeURIComponent(orderNo)}/status`, {
+      method: "POST",
+      body: payload,
+    }),
+  createShipment: (
+    orderNo: string,
+    payload: { carrier: string; awb?: string; tracking_url?: string },
+  ) =>
+    apiRequest<ApiShipment>(`/admin/orders/${encodeURIComponent(orderNo)}/shipments`, {
+      method: "POST",
+      body: payload,
+    }),
+  issueRefund: (orderNo: string, payload: { amount_paise: number; reason: string }) =>
+    apiRequest<{ id: string; amount_paise: number; status: string }>(
+      `/admin/orders/${encodeURIComponent(orderNo)}/refund`,
+      { method: "POST", body: payload },
+    ),
+};
+
+export const cartApi = {
+  get: () => apiRequest<ApiCart>("/cart", { requiresCsrf: false }),
+  addItem: (payload: { variant_id?: string; sku?: string; qty: number }) =>
+    apiRequest<ApiCart>("/cart/items", { method: "POST", body: payload }),
+  updateQty: (itemId: string, qty: number) =>
+    apiRequest<ApiCart>(`/cart/items/${itemId}`, { method: "PATCH", body: { qty } }),
+  removeItem: (itemId: string) =>
+    apiRequest<ApiCart>(`/cart/items/${itemId}`, { method: "DELETE" }),
+};
+
+export const checkoutApi = {
+  createOrder: (
+    payload: {
+      contact: { email: string; phone: string };
+      shipping_address: Omit<ApiAddress, "id">;
+      customer_note?: string;
+      expected_total_paise?: number;
+    },
+    idempotencyKey: string,
+  ) =>
+    apiRequest<ApiCheckoutResponse>("/checkout", {
+      method: "POST",
+      body: payload,
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+  verifyPayment: (payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) =>
+    apiRequest<{ order_no: string; status: string; payment_status: string }>(
+      "/payments/verify",
+      { method: "POST", body: payload },
+    ),
+  simulateTestPayment: (payload: { order_no: string; outcome: "captured" | "failed" }) =>
+    apiRequest<ApiOrderDetail>("/payments/test-complete", {
+      method: "POST",
+      body: payload,
+    }),
+};
+
+export const ordersApi = {
+  listMine: () =>
+    apiRequest<{ data: ApiOrderSummary[] }>("/orders?page=1&page_size=25", {
+      requiresCsrf: false,
+    }),
+  getMine: (orderNo: string) =>
+    apiRequest<ApiOrderDetail>(`/orders/${encodeURIComponent(orderNo)}`, {
+      requiresCsrf: false,
+    }),
+  cancelMine: (orderNo: string) =>
+    apiRequest<ApiOrderDetail>(`/orders/${encodeURIComponent(orderNo)}/cancel`, {
+      method: "POST",
+    }),
+  getInvoice: (orderNo: string) =>
+    apiRequest<ApiInvoiceData>(`/orders/${encodeURIComponent(orderNo)}/invoice`, {
+      requiresCsrf: false,
+    }),
+  trackGuest: (payload: { order_no: string; contact: string }) =>
+    apiRequest<ApiOrderDetail>("/orders/track", {
+      method: "POST",
+      body: payload,
+    }),
 };
 
 export const queryKeys = {
   me: ["auth", "me"] as const,
   addresses: ["auth", "addresses"] as const,
+  cart: ["commerce", "cart"] as const,
+  orders: ["commerce", "orders"] as const,
+  orderDetail: (orderNo: string) => ["commerce", "order", orderNo] as const,
   adminSummary: ["admin", "summary"] as const,
   adminProducts: ["admin", "products"] as const,
+  adminOrders: (status?: string, q?: string) =>
+    ["admin", "orders", status ?? "all", q ?? ""] as const,
+  adminOrderDetail: (orderNo: string) => ["admin", "order", orderNo] as const,
   adminAudit: ["admin", "audit"] as const,
 };
