@@ -1,5 +1,36 @@
-import { PhasePreviewPage } from "@/components/showcase/PhasePreviewPage";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
+import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
+import { brand } from "@/config/brand";
 import { showcaseProducts } from "@/config/showcase-data";
+import { productSkuMeta } from "@/config/phase2-data";
+
+export function generateStaticParams() {
+  return showcaseProducts.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = showcaseProducts.find((p) => p.slug === slug);
+  if (!product) {
+    return { title: "Product Not Found" };
+  }
+
+  return {
+    title: `${product.name} (${product.variantLabel})`,
+    description: `${product.description} Inclusive of all taxes in INR.`,
+    openGraph: {
+      title: `${product.name} · ${brand.name}`,
+      description: product.description,
+      images: [{ url: product.image }],
+    },
+  };
+}
 
 export default async function ProductDetailPage({
   params,
@@ -7,23 +38,60 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const matched = showcaseProducts.find((p) => p.slug === slug);
+  const product = showcaseProducts.find((p) => p.slug === slug);
+  if (!product) {
+    notFound();
+  }
+
+  const meta = productSkuMeta[product.id];
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${brand.name} ${product.name} (${product.variantLabel})`,
+    image: product.image,
+    description: product.description,
+    sku: meta?.sku ?? product.id,
+    brand: { "@type": "Brand", name: brand.name },
+    offers: {
+      "@type": "Offer",
+      url: `${siteUrl}/products/${product.slug}`,
+      priceCurrency: "INR",
+      price: (product.pricePaise / 100).toFixed(2),
+      availability:
+        product.inStock && product.stockCount > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+      { "@type": "ListItem", position: 2, name: "Products", item: `${siteUrl}/products` },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: product.name,
+        item: `${siteUrl}/products/${product.slug}`,
+      },
+    ],
+  };
 
   return (
-    <PhasePreviewPage
-      phaseLabel="Phase 2 · Product Detail & Pincode Check"
-      title={matched ? `${matched.name} — ${matched.variantLabel}` : "Product Detail"}
-      description={
-        matched
-          ? matched.description
-          : "Dedicated product detail page with gallery, variant picker, nutrition facts, and 6-digit Indian pincode serviceability check."
-      }
-      plannedFeatures={[
-        "Interactive pack/size variant switcher (Single, 6-Pack, 600 ml Glass, 24-Can Case)",
-        "Legal Metrology & FSSAI nutrition table + ingredients declaration",
-        "6-digit Indian pincode delivery check before adding to cart",
-        "Product JSON-LD structured data for Google rich snippets",
-      ]}
-    />
+    <ShowcaseShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <ProductDetailClient product={product} />
+    </ShowcaseShell>
   );
 }

@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, FreeMode, Keyboard, Navigation } from "swiper/modules";
 import type { Swiper as SwiperInstance } from "swiper";
@@ -107,20 +108,30 @@ function DraggableNewsCard({
           )}
         </AnimatePresence>
 
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls={`news-teaser-${item.id}`}
-          onClick={onToggle}
-          className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10]/75 transition-colors hover:text-[#0E0E10]"
-        >
-          <span>{isOpen ? "Hide Teaser" : "Read Teaser"}</span>
-          {isOpen ? (
-            <ChevronUp className="h-3.5 w-3.5" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5" />
-          )}
-        </button>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={`news-teaser-${item.id}`}
+            onClick={onToggle}
+            className="inline-flex min-h-[44px] items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10]/75 transition-colors hover:text-[#0E0E10]"
+          >
+            <span>{isOpen ? "Hide Teaser" : "Read Teaser"}</span>
+            {isOpen ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+
+          <Link
+            href={`/news/${item.slug}`}
+            className="inline-flex min-h-[44px] items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] underline-offset-4 transition-colors hover:underline"
+          >
+            <span>Full Story</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     </article>
   );

@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
-import { brand } from "@/config/brand";
+import { brand, brandAsset } from "@/config/brand";
 import "@/styles/globals.css";
 
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: `${brand.name} — ${brand.tagline}`,
     template: `%s · ${brand.name}`,
@@ -38,9 +41,31 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     "--brand-border": brand.colors.border,
   } as CSSProperties;
 
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: brand.legal.companyName,
+    alternateName: brand.name,
+    url: siteUrl,
+    logo: brandAsset("brand-mark.svg"),
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      email: brand.contact.email,
+      telephone: brand.contact.supportPhone,
+      areaServed: "IN",
+      availableLanguage: ["en"],
+    },
+    sameAs: [brand.social.instagram, brand.social.linkedin, brand.social.youtube],
+  };
+
   return (
     <html lang="en" style={cssVars}>
       <body className="min-h-screen bg-transparent text-[var(--brand-ink)] antialiased selection:bg-[var(--brand-primary)] selection:text-white">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-black focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white"

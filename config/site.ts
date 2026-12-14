@@ -43,10 +43,10 @@ export const siteConfig = {
           { label: "Mumbai Craft & Bottling", href: "/about#craft" },
           {
             label: "Sustainability & Circular Cans",
-            href: "/#vision",
+            href: "/about#sustainability",
             children: [
-              { label: "100% Recyclable Aluminium", href: "/#vision" },
-              { label: "Closed-Loop Water Line", href: "/#news" },
+              { label: "100% Recyclable Aluminium", href: "/about#sustainability" },
+              { label: "Closed-Loop Water Line", href: "/news/infinitely-recyclable-slim-can-commitment" },
               { label: "Glass Reserve Program", href: "/products/citrus-spark-reserve" },
             ],
           },
@@ -121,18 +121,19 @@ export const siteConfig = {
     {
       id: "news",
       label: "News",
-      href: "/#news",
+      href: "/news",
       megaMenu: {
         title: "News",
         blurb:
           "Follow launch dispatches, modern-trade rollouts across Indian cities, circular packaging milestones, and retailer partnership announcements.",
         image: brandAsset("hero-cola-shoot.jpg"),
-        ctaLabel: "Learn More",
-        ctaHref: "/#news",
+        ctaLabel: "Read All News",
+        ctaHref: "/news",
         links: [
-          { label: "India Launch Rollout", href: "/#news" },
-          { label: "Circular Slim Can Line", href: "/#news" },
-          { label: "B2B Trade Portal News", href: "/#news" },
+          { label: "All News & Dispatches", href: "/news" },
+          { label: "India Launch Rollout", href: "/news/solara-debuts-two-signature-sparkling-drinks" },
+          { label: "Circular Slim Can Line", href: "/news/infinitely-recyclable-slim-can-commitment" },
+          { label: "B2B Trade Portal News", href: "/news/kirana-and-horeca-b2b-portal-announcement" },
           { label: "Press & Media Desk", href: "/contact?topic=press" },
         ],
       },
@@ -154,7 +155,7 @@ export const siteConfig = {
       links: [
         { label: "Our Company", href: "/about" },
         { label: "Purpose & Vision", href: "/#vision" },
-        { label: "Newsroom", href: "/#news" },
+        { label: "Newsroom", href: "/news" },
         { label: "Careers", href: "/careers" },
       ],
     },
