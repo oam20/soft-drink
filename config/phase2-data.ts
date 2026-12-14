@@ -87,10 +87,10 @@ export const productSkuMeta: Record<string, ProductSkuMeta> = {
     hsnCode: "22021010",
     gstRateBps: 1800,
     weightGrams: 6650,
-    netQuantity: "24 × 250 ml (6 L Master Case)",
+    netQuantity: "24 × 250 ml (6 L Party Case)",
     shelfLife: "9 months from manufacture",
     gallery: [
-      { src: brandAsset("crate-pack.svg"), alt: "Botanical Cola 24-Can Master Case", label: "Case" },
+      { src: brandAsset("crate-pack.svg"), alt: "Botanical Cola 24-Can Party Case", label: "Case" },
       { src: brandAsset("can-cola.svg"), alt: "250 ml Slim Can", label: "Can" },
       { src: brandAsset("hero-cola-shoot.jpg"), alt: "Botanical Cola Glass Serve", label: "Studio" },
     ],
@@ -208,25 +208,25 @@ export const jobOpenings: JobOpening[] = [
     employmentType: "Full-time",
     experience: "3–5 years",
     summary:
-      "Launch and grow flagship cafes, modern trade grocers, and regional kirana distribution networks.",
+      "Launch and grow flagship cafes, neighborhood shops, and city pop-up chill points.",
     responsibilities: [
-      "Onboard HoReCa accounts, specialty grocers, and B2B sub-distributors.",
-      "Manage visibility coolers, tasting activations, and repeat case velocity.",
+      "Onboard neighborhood cafes, bakeries, and local stockists for our Store Locator.",
+      "Manage visibility coolers, tasting activations, and shelf availability.",
     ],
   },
   {
-    id: "role-b2b-growth",
+    id: "role-d2c-growth",
     tileId: "car-trade",
-    title: "B2B Partner Operations Specialist",
+    title: "D2C Retention & Customer Experience Lead",
     department: "GROWTH & TRADE",
     location: "Mumbai · Hybrid",
     employmentType: "Full-time",
     experience: "1–3 years",
     summary:
-      "Verify GSTIN applications, onboard retail partners onto wholesale pricing tiers, and track case fulfillment.",
+      "Own online customer retention, pincode delivery SLAs, and partnership inquiries from our direct storefront.",
     responsibilities: [
-      "Review retailer & distributor applications and coordinate trade credit/MOQ tiers.",
-      "Support repeat bulk ordering and B2B GST invoicing queries.",
+      "Coordinate metro cold-chain courier partners and delight repeat online buyers.",
+      "Manage event and cafe partnerships coming through the brand desk.",
     ],
   },
   {
@@ -240,7 +240,7 @@ export const jobOpenings: JobOpening[] = [
     summary:
       "Orchestrate co-packer production scheduling, can/glass inventory, and regional hub replenishment.",
     responsibilities: [
-      "Plan monthly production runs against D2C and B2B demand forecasts.",
+      "Plan monthly production runs against direct consumer demand and seasonal launches.",
       "Manage interstate freight partners and warehouse inventory accuracy.",
     ],
   },
@@ -273,7 +273,7 @@ export const newsArticleDetails: Record<string, NewsArticleDetail> = {
     paragraphs: [
       `${brand.name} launches across Mumbai, Bengaluru, and Delhi NCR with two distinct craft sparkling beverages built specifically for Indian palates: Citrus Spark and Botanical Cola.`,
       "Rather than relying on synthetic flavor concentrates, our formulation studio worked directly with Nagpur mandarin growers and spice cooperatives to pair cold-pressed citrus oils and Malabar green cardamom with crisp micro-fine carbonation.",
-      "Customers can explore and purchase single 250 ml cans, 6-pack chill cartons, and 600 ml reserve glass bottles directly online with transparent tax-inclusive INR pricing, while retail outlets can apply for trade cases.",
+      "Customers can explore and purchase single 250 ml cans, 6-pack chill cartons, 600 ml reserve glass bottles, and 24-can party cases directly online with transparent tax-inclusive INR pricing.",
     ],
     quote:
       "We wanted a cold soft drink that feels vibrant and honest from the first crack of the can to the final sip over ice.",
@@ -286,9 +286,9 @@ export const newsArticleDetails: Record<string, NewsArticleDetail> = {
   },
   "official-launch-press-release-2026": {
     paragraphs: [
-      `${brand.legal.companyName} today announced the commissioning of its high-speed Maharashtra canning line alongside a direct-to-consumer and B2B commerce platform built for India.`,
+      `${brand.legal.companyName} today announced the commissioning of its high-speed Maharashtra canning line alongside a direct-to-consumer e-commerce platform built for India.`,
       "The facility integrates closed-loop CIP water recovery and nitrogen-dosed slim aluminium canning—cutting water intensity per litre produced while preserving delicate aromatic top-notes without heavy preservatives.",
-      "Both consumer orders and verified GSTIN retailer orders will dispatch from regional cold-ready hubs with live AWB tracking and automated GST tax-breakup invoices.",
+      "Consumer orders dispatch from regional cold-ready hubs with live AWB tracking and automated GST tax-breakup invoices.",
     ],
     quote:
       "Investing early in closed-loop bottling and direct digital infrastructure lets us scale cleanly across Indian metros.",
@@ -296,7 +296,7 @@ export const newsArticleDetails: Record<string, NewsArticleDetail> = {
     keyHighlights: [
       "High-speed 250 ml slim-can & 600 ml glass bottling capability",
       "32% lower process water intensity via closed-loop CIP recovery",
-      "Unified consumer & GSTIN-verified B2B fulfillment architecture",
+      "Direct-to-consumer fulfillment across major Indian metros",
     ],
   },
   "infinitely-recyclable-slim-can-commitment": {
@@ -314,19 +314,19 @@ export const newsArticleDetails: Record<string, NewsArticleDetail> = {
       "Recyclable paperboard 6-pack & 24-can master cartons",
     ],
   },
-  "kirana-and-horeca-b2b-portal-announcement": {
+  "cafes-and-neighborhood-store-rollout": {
     paragraphs: [
-      "Independent cafes, restaurants, corporate pantries, and neighbourhood kirana stores represent the heartbeat of Indian beverage discovery.",
-      "Our B2B onboarding workflow lets business buyers apply with their 15-character GSTIN and expected monthly case volume. Once approved by our trade team, wholesale tier pricing unlocks automatically inside the catalog.",
-      "Every B2B order automatically generates a GST-compliant PDF invoice displaying buyer GSTIN, HSN code, place of supply, and exact CGST+SGST or IGST tax breakups.",
+      "Independent cafes, bakeries, restaurants, and neighborhood gourmet stores represent the heartbeat of Indian beverage discovery.",
+      "Our interactive Store Locator helps you search by Indian city, 6-digit pincode, or live location to find chilled Citrus Spark and Botanical Cola stocked nearest to your neighborhood.",
+      "Prefer doorstep convenience? Order chilled single cans, 6-packs, or 24-can party cases straight from our storefront with fast metro dispatch.",
     ],
     quote:
-      "Direct digital ordering gives independent retailers transparent margins, fast restocks, and clean GST paperwork.",
-    quoteAuthor: "Trade & Partnerships Lead (Placeholder Quote)",
+      "Great craft sodas belong both in your favorite neighborhood cafe cooler and your home fridge.",
+    quoteAuthor: "Retail & Community Partnerships Lead (Placeholder Quote)",
     keyHighlights: [
-      "2-minute GSTIN application and admin verification workflow",
-      "Role-based & MOQ wholesale pricing tiers on 24-can master cases",
-      "Automated CGST+SGST / IGST invoice generation",
+      "Interactive map covering shops, cafes, restaurants, and flagships",
+      "Instant pincode and geolocation distance sorting across metros",
+      "Same clean tax-inclusive MRP across neighborhood shelves and online",
     ],
   },
   "mumbai-flavor-studio-behind-the-scenes": {
@@ -364,7 +364,7 @@ export const legalDocuments: Record<string, LegalDocument> = {
       {
         heading: "1. Data We Collect & Purpose Limitation",
         body: [
-          "We collect only the personal data strictly required to fulfill beverage orders, process payments via Razorpay (without ever storing card details on our servers), verify B2B GSTIN applications, respond to contact enquiries, and send order/shipment notifications.",
+          "We collect only the personal data strictly required to fulfill beverage orders, process payments via Razorpay (without ever storing card details on our servers), respond to contact enquiries, and send order/shipment notifications.",
           "Optional analytics scripts load only after explicit consent where required.",
         ],
       },
@@ -386,7 +386,7 @@ export const legalDocuments: Record<string, LegalDocument> = {
     slug: "terms",
     title: "Terms of Use",
     effectiveDate: "11 December 2026 (Draft Template — Pending Legal Review)",
-    summary: `Terms governing browsing, consumer purchases, and B2B wholesale ordering on ${brand.name}'s India storefront.`,
+    summary: `Terms governing browsing and consumer purchases on ${brand.name}'s India storefront.`,
     sections: [
       {
         heading: "1. Eligibility & Territory",

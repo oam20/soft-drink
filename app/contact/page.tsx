@@ -7,7 +7,7 @@ export default function ContactPage() {
       title="Contact & Enquiries"
       description="Topic-routed enquiry form saved to the admin inbox and dispatched to configurable per-topic email addresses."
       plannedFeatures={[
-        "Topics: General, Order Support, Retailer/Distributor, Press, Careers",
+        "Topics: General, Order Support, Partnerships, Press, Careers",
         "Spam defense: honeypot field, 5/hour/IP rate limit, Cloudflare Turnstile",
         "Auto-acknowledgement email to sender + Admin status workflow",
       ]}

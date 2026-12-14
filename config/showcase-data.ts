@@ -115,15 +115,15 @@ export const heroSlides: HeroSlide[] = [
     tag: "CRAFT & SUSTAINABILITY · INDIA",
     title: "100% Recyclable Aluminium & Glass Reserve Formats",
     subtitle:
-      "Engineered for cold-chain efficiency, direct-to-door packs, and GST-ready retail supply.",
+      "Engineered for cold-chain freshness, direct-to-door chill packs, and infinitely recyclable cans.",
     heroBgHex: "#0D2438",
     accentHex: "#10B981",
     voltHex: "#6EE7B7",
     pageGradient:
       "radial-gradient(circle at 16% 74%, rgba(22, 163, 108, 0.88) 0%, rgba(76, 198, 146, 0.52) 35%, transparent 66%), radial-gradient(circle at 86% 16%, rgba(246, 236, 214, 0.96) 0%, rgba(182, 234, 198, 0.46) 44%, transparent 74%), linear-gradient(125deg, #27b37a 0%, #6fd4a4 40%, #c4ecd4 74%, #f4f6ec 100%)",
     image: brandAsset("vision-lifestyle.jpg"),
-    ctaLabel: "Partner as Retailer",
-    ctaHref: "/b2b",
+    ctaLabel: "Our Sustainability",
+    ctaHref: "/about#sustainability",
   },
 ];
 
@@ -281,18 +281,18 @@ export const showcaseProducts: ShowcaseProduct[] = [
   {
     id: "prod-cola-24case",
     slug: "botanical-cola-case",
-    name: "Botanical Cola Trade Case",
+    name: "Botanical Cola Party Case",
     line: "Botanical Cola",
     category: "packs",
-    variantLabel: "24 × 250 ml Case",
+    variantLabel: "24 × 250 ml Party Case",
     sizeMl: 250,
     packQty: 24,
     mrpPaise: 144000,
     pricePaise: 118000,
-    badge: "Trade / Party",
-    tagline: "Event & Retail Ready Carton",
+    badge: "Party Pack",
+    tagline: "House Party & Celebration Carton",
     description:
-      "Full 24-can master carton with GST invoice eligibility for events, offices, and partner outlets.",
+      "Full 24-can cold-ready carton crafted for house parties, celebrations, and weekend fridge stock-ups.",
     ingredients:
       "Carbonated Water, Cane Sugar, Caramel Colour, Natural Botanical Extracts (Cola Nut, Cardamom, Tamarind).",
     nutritionPer100ml: {
@@ -321,7 +321,7 @@ export const newsItems: NewsItem[] = [
     readTime: "3 min read",
     title: "Solara Debuts Dual-Flavor Lineup Across Mumbai, Bengaluru & Delhi NCR",
     summary:
-      "Our flagship Citrus Spark and Botanical Cola roll out to 400+ modern trade shelves and direct-to-consumer delivery.",
+      "Our flagship Citrus Spark and Botanical Cola roll out to 400+ neighborhood shops, cafes, and direct-to-consumer delivery.",
     expandedBody:
       "Following 14 months of sensory trials with Indian citrus growers and spice cooperatives, our first production run enters retail and direct online commerce simultaneously. Every batch carries full QR traceability, FSSAI-verified nutrition declarations, and recyclable aluminium cans.",
     accentHex: "#E61E2A",
@@ -361,17 +361,17 @@ export const newsItems: NewsItem[] = [
   },
   {
     id: "news-4",
-    slug: "kirana-and-horeca-b2b-portal-announcement",
+    slug: "cafes-and-neighborhood-store-rollout",
     category: "News",
-    sourceLabel: "Trade & B2B",
+    sourceLabel: "Stores",
     cardVariant: "portrait",
     date: "27 Nov 2026",
     readTime: "4 min read",
-    title: "Opening Direct Wholesale Ordering for Kiranas, Cafes & Distributors",
+    title: "Now Stocked Across 400+ Cafes, Bakeries & Neighborhood Stores",
     summary:
-      "Verified GSTIN partners unlock case-level pricing tiers, instant CGST/SGST invoices, and priority replenishment.",
+      "Find chilled Citrus Spark and Botanical Cola near you with our interactive metro store locator and live delivery check.",
     expandedBody:
-      "Retailers and HoReCa operators can apply online in under two minutes with their 15-digit GSTIN. Once verified by our trade desk, wholesale tier pricing and 24-can cases appear automatically alongside automated GST tax breakups.",
+      "Whether you're picking up a cold can on your afternoon walk or ordering a 6-pack home for dinner, our store locator maps nearby independent cafes, specialty food shops, and flagship cold coolers by pincode.",
     accentHex: "#C8102E",
     image: brandAsset("hero-cola-shoot.jpg"),
   },

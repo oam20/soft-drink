@@ -89,14 +89,14 @@ export function ProductMarqueeSection() {
   const row2Tokens: MarqueeToken[] = [
     { key: "r2-1", displayLabel: "Cola 6-Pack", product: showcaseProducts[3] },
     { key: "r2-2", displayLabel: "Solara Craft", product: showcaseProducts[0] },
-    { key: "r2-3", displayLabel: "Trade Case", product: showcaseProducts[5] },
+    { key: "r2-3", displayLabel: "Party Case", product: showcaseProducts[5] },
     { key: "r2-4", displayLabel: "Spiced Cola", product: showcaseProducts[1] },
   ];
 
   const row3Tokens: MarqueeToken[] = [
     { key: "r3-1", displayLabel: "Mandarin Fizz", product: showcaseProducts[2] },
     { key: "r3-2", displayLabel: "Glass Reserve", product: showcaseProducts[4] },
-    { key: "r3-3", displayLabel: "B2B Carton", product: showcaseProducts[5] },
+    { key: "r3-3", displayLabel: "24-Can Pack", product: showcaseProducts[5] },
     { key: "r3-4", displayLabel: "Cardamom Cola", product: showcaseProducts[3] },
   ];
 

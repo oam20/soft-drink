@@ -14,7 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/news`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${baseUrl}/stores`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${baseUrl}/b2b`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
   ];
 
   const productRoutes: MetadataRoute.Sitemap = showcaseProducts.map((product) => ({

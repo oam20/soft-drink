@@ -29,10 +29,7 @@ export interface ApiUser {
   email: string;
   full_name: string;
   phone: string | null;
-  role: "consumer" | "retailer" | "distributor" | "admin";
-  b2b_status: "none" | "pending" | "approved" | "rejected";
-  business_name: string | null;
-  gstin: string | null;
+  role: "consumer" | "admin";
   email_verified: boolean;
 }
 

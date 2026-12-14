@@ -149,7 +149,7 @@ export default function AccountPage() {
             <p className="mt-3 text-sm leading-relaxed text-[#0E0E10]/75">
               {error ||
                 authError ||
-                "View your saved delivery addresses, B2B status, and profile details."}
+                "View your saved delivery addresses and profile details."}
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
@@ -174,11 +174,6 @@ export default function AccountPage() {
                   <span className="rounded-full bg-[#0E0E10] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
                     {user.role}
                   </span>
-                  {user.b2b_status !== "none" && (
-                    <span className="rounded-full border border-[#0E0E10]/20 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0E0E10]">
-                      B2B: {user.b2b_status}
-                    </span>
-                  )}
                 </div>
                 <h1 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-[#0E0E10]">
                   {user.full_name}

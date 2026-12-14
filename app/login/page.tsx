@@ -123,7 +123,7 @@ export default function LoginPage() {
             Sign in to {brand.name}
           </h1>
           <p className="mt-2 text-sm text-[#0E0E10]/70">
-            Access saved delivery addresses, B2B trade pricing, or operations admin.
+            Access your saved delivery addresses, order history, and account preferences.
           </p>
 
           {/* Mode Tabs */}

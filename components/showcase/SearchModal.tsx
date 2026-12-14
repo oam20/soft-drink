@@ -161,7 +161,7 @@ export function SearchModal() {
             matchedNews.length === 0 &&
             matchedPages.length === 0 && (
               <p className="py-8 text-center text-sm text-[var(--brand-ink-muted)]">
-                No matches for &ldquo;{query}&rdquo;. Try &ldquo;Citrus&rdquo;, &ldquo;Cola&rdquo;, or &ldquo;B2B&rdquo;.
+                No matches for &ldquo;{query}&rdquo;. Try &ldquo;Citrus&rdquo;, &ldquo;Cola&rdquo;, or &ldquo;Stores&rdquo;.
               </p>
             )}
         </div>

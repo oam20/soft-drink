@@ -52,12 +52,12 @@ export const siteConfig = {
           },
           { label: "Quality & FSSAI Standards", href: "/legal/terms" },
           {
-            label: "Retailer & Distributor B2B",
-            href: "/b2b",
+            label: "Where to Buy & Cafes",
+            href: "/stores",
             children: [
-              { label: "Apply with GSTIN", href: "/b2b" },
-              { label: "24-Can Trade Cases", href: "/#products" },
-              { label: "Wholesale Tier Pricing", href: "/b2b" },
+              { label: "Find Nearby Stockists", href: "/stores" },
+              { label: "24-Can Party Cases", href: "/#products" },
+              { label: "Brand Partnerships", href: "/contact?topic=partnerships" },
             ],
           },
           { label: "Contact & Enquiries", href: "/contact" },
@@ -71,7 +71,7 @@ export const siteConfig = {
       megaMenu: {
         title: "Brands",
         blurb:
-          "Two signature craft sparkling beverages—Citrus Spark and Botanical Cola—available across slim 250 ml cans, 600 ml glass bottles, and trade cases.",
+          "Two signature craft sparkling beverages—Citrus Spark and Botanical Cola—available across slim 250 ml cans, 600 ml glass bottles, and party cartons.",
         image: brandAsset("hero-citrus-shoot.jpg"),
         ctaLabel: "Learn More",
         ctaHref: "/products",
@@ -125,7 +125,7 @@ export const siteConfig = {
       megaMenu: {
         title: "News",
         blurb:
-          "Follow launch dispatches, modern-trade rollouts across Indian cities, circular packaging milestones, and retailer partnership announcements.",
+          "Follow launch dispatches, retail shelf rollouts across Indian cities, circular packaging milestones, and flavor studio stories.",
         image: brandAsset("hero-cola-shoot.jpg"),
         ctaLabel: "Read All News",
         ctaHref: "/news",
@@ -133,7 +133,7 @@ export const siteConfig = {
           { label: "All News & Dispatches", href: "/news" },
           { label: "India Launch Rollout", href: "/news/solara-debuts-two-signature-sparkling-drinks" },
           { label: "Circular Slim Can Line", href: "/news/infinitely-recyclable-slim-can-commitment" },
-          { label: "B2B Trade Portal News", href: "/news/kirana-and-horeca-b2b-portal-announcement" },
+          { label: "400+ Neighborhood Cafes & Shops", href: "/news/cafes-and-neighborhood-store-rollout" },
           { label: "Press & Media Desk", href: "/contact?topic=press" },
         ],
       },
@@ -160,12 +160,12 @@ export const siteConfig = {
       ],
     },
     {
-      title: "Shop & Trade",
+      title: "Shop",
       links: [
+        { label: "All Drinks & Packs", href: "/products" },
         { label: "Citrus Spark", href: "/products/citrus-spark" },
         { label: "Botanical Cola", href: "/products/botanical-cola" },
         { label: "Store Locator", href: "/stores" },
-        { label: "Retailer & Distributor B2B", href: "/b2b" },
       ],
     },
     {

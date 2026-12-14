@@ -57,7 +57,7 @@ export default function RegisterPage() {
             Join {brand.name}
           </h1>
           <p className="mt-2 text-sm text-[#0E0E10]/70">
-            Save Indian delivery addresses, manage orders, or apply for a B2B trade account.
+            Save Indian delivery addresses and breeze through checkout across orders.
           </p>
 
           {errorMessage && (
