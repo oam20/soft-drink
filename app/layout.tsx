@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
+import { QueryProvider } from "@/components/providers/QueryProvider";
 import { brand, brandAsset } from "@/config/brand";
 import "@/styles/globals.css";
 
@@ -72,7 +73,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to main content
         </a>
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

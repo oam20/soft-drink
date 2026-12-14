@@ -251,3 +251,11 @@ export const adminApi = {
   auditLogs: () =>
     apiRequest<ApiAuditLog[]>("/admin/audit?limit=25", { requiresCsrf: false }),
 };
+
+export const queryKeys = {
+  me: ["auth", "me"] as const,
+  addresses: ["auth", "addresses"] as const,
+  adminSummary: ["admin", "summary"] as const,
+  adminProducts: ["admin", "products"] as const,
+  adminAudit: ["admin", "audit"] as const,
+};

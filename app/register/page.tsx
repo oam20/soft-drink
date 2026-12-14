@@ -3,39 +3,45 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, UserPlus } from "lucide-react";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
-import { ApiProblemError, authApi } from "@/lib/api-client";
+import { ApiProblemError, authApi, queryKeys } from "@/lib/api-client";
 import { brand } from "@/config/brand";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setLoading(true);
-    try {
-      await authApi.register({
-        full_name: fullName,
-        email,
-        phone: phone.trim() || undefined,
-        password,
-      });
+  const registerMutation = useMutation({
+    mutationFn: authApi.register,
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.me, user);
       router.push("/account");
-    } catch (err) {
+    },
+    onError: (err) => {
       setErrorMessage(
         err instanceof ApiProblemError ? err.message : "Could not complete registration.",
       );
-    } finally {
-      setLoading(false);
-    }
+    },
+  });
+
+  const loading = registerMutation.isPending;
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    registerMutation.mutate({
+      full_name: fullName,
+      email,
+      phone: phone.trim() || undefined,
+      password,
+    });
   };
 
   return (

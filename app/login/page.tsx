@@ -3,15 +3,17 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, KeyRound, Lock, Mail } from "lucide-react";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
-import { ApiProblemError, authApi } from "@/lib/api-client";
+import { ApiProblemError, authApi, queryKeys } from "@/lib/api-client";
 import { brand } from "@/config/brand";
 
 type AuthMode = "password" | "otp" | "forgot";
 
 export default function LoginPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState<AuthMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,78 +21,93 @@ export default function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
 
-  const handlePasswordLogin = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setStatusMessage(null);
-    setLoading(true);
-    try {
-      const user = await authApi.login({ email, password });
+  const loginMutation = useMutation({
+    mutationFn: authApi.login,
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.me, user);
       router.push(user.role === "admin" ? "/admin" : "/account");
-    } catch (err) {
+    },
+    onError: (err) => {
       setErrorMessage(
         err instanceof ApiProblemError ? err.message : "Unable to sign in right now.",
       );
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  const handleRequestOtp = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setStatusMessage(null);
-    setLoading(true);
-    try {
-      await authApi.requestOtp(email);
+  const requestOtpMutation = useMutation({
+    mutationFn: authApi.requestOtp,
+    onSuccess: () => {
       setOtpSent(true);
       setStatusMessage(
         "If an account matches this email, a 6-digit login code has been issued.",
       );
-    } catch (err) {
+    },
+    onError: (err) => {
       setErrorMessage(
         err instanceof ApiProblemError ? err.message : "Unable to send OTP.",
       );
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  const handleVerifyOtp = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setLoading(true);
-    try {
-      const user = await authApi.verifyOtp({ email, code: otpCode });
+  const verifyOtpMutation = useMutation({
+    mutationFn: authApi.verifyOtp,
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.me, user);
       router.push(user.role === "admin" ? "/admin" : "/account");
-    } catch (err) {
+    },
+    onError: (err) => {
       setErrorMessage(
         err instanceof ApiProblemError ? err.message : "Invalid or expired OTP.",
       );
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  const handleForgotPassword = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setStatusMessage(null);
-    setLoading(true);
-    try {
-      await authApi.forgotPassword(email);
+  const forgotPasswordMutation = useMutation({
+    mutationFn: authApi.forgotPassword,
+    onSuccess: () => {
       setStatusMessage(
         "If an account exists for this email, a password reset link has been sent.",
       );
-    } catch (err) {
+    },
+    onError: (err) => {
       setErrorMessage(
         err instanceof ApiProblemError ? err.message : "Unable to request reset link.",
       );
-    } finally {
-      setLoading(false);
-    }
+    },
+  });
+
+  const loading =
+    loginMutation.isPending ||
+    requestOtpMutation.isPending ||
+    verifyOtpMutation.isPending ||
+    forgotPasswordMutation.isPending;
+
+  const handlePasswordLogin = (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+    loginMutation.mutate({ email, password });
+  };
+
+  const handleRequestOtp = (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+    requestOtpMutation.mutate(email);
+  };
+
+  const handleVerifyOtp = (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    verifyOtpMutation.mutate({ email, code: otpCode });
+  };
+
+  const handleForgotPassword = (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+    forgotPasswordMutation.mutate(email);
   };
 
   return (

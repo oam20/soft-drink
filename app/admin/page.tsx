@@ -1,106 +1,128 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Boxes, Minus, Plus, ShieldCheck } from "lucide-react";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
 import {
-  ApiAuditLog,
-  ApiDashboardSummary,
   ApiProblemError,
-  ApiProduct,
   adminApi,
   authApi,
+  queryKeys,
 } from "@/lib/api-client";
 import { formatINR } from "@/config/showcase-data";
 
 export default function AdminDashboardPage() {
-  const [authorized, setAuthorized] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [summary, setSummary] = useState<ApiDashboardSummary | null>(null);
-  const [products, setProducts] = useState<ApiProduct[]>([]);
-  const [auditLogs, setAuditLogs] = useState<ApiAuditLog[]>([]);
+  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
   const [newTagline, setNewTagline] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadAdminData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const me = await authApi.me();
-      if (me.role !== "admin") {
-        setAuthorized(false);
-        setError("Admin privileges are required to view operations.");
-        return;
-      }
-      setAuthorized(true);
-      const [sum, prods, audits] = await Promise.all([
-        adminApi.summary(),
-        adminApi.listProducts(),
-        adminApi.auditLogs(),
-      ]);
-      setSummary(sum);
-      setProducts(prods.data);
-      setAuditLogs(audits);
-    } catch (err) {
-      setAuthorized(false);
-      setError(
-        err instanceof ApiProblemError
-          ? err.message
-          : "Sign in as an administrator to access this console.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  const meQuery = useQuery({
+    queryKey: queryKeys.me,
+    queryFn: authApi.me,
+  });
+
+  const isAdmin = meQuery.data?.role === "admin";
+
+  const summaryQuery = useQuery({
+    queryKey: queryKeys.adminSummary,
+    queryFn: adminApi.summary,
+    enabled: isAdmin,
+  });
+
+  const productsQuery = useQuery({
+    queryKey: queryKeys.adminProducts,
+    queryFn: adminApi.listProducts,
+    enabled: isAdmin,
+  });
+
+  const auditQuery = useQuery({
+    queryKey: queryKeys.adminAudit,
+    queryFn: adminApi.auditLogs,
+    enabled: isAdmin,
+  });
+
+  const invalidateAdmin = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminSummary }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminProducts }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminAudit }),
+    ]);
   };
 
-  useEffect(() => {
-    void loadAdminData();
-  }, []);
-
-  const handleAdjustStock = async (variantId: string, delta: number) => {
-    setBusyId(variantId);
-    setError(null);
-    try {
-      await adminApi.adjustStock(variantId, {
+  const stockMutation = useMutation({
+    mutationFn: ({ variantId, delta }: { variantId: string; delta: number }) =>
+      adminApi.adjustStock(variantId, {
         delta,
         reason: delta > 0 ? "purchase" : "adjustment",
         note: "Quick adjustment from Admin Console",
-      });
-      await loadAdminData();
-    } catch (err) {
+      }),
+    onMutate: ({ variantId }) => {
+      setBusyId(variantId);
+      setError(null);
+    },
+    onSuccess: async () => {
+      await invalidateAdmin();
+    },
+    onError: (err) => {
       setError(err instanceof ApiProblemError ? err.message : "Stock update failed.");
-    } finally {
+    },
+    onSettled: () => {
       setBusyId(null);
-    }
-  };
+    },
+  });
 
-  const handleCreateProduct = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      await adminApi.createProduct({
-        name: newName,
-        slug: newSlug,
-        tagline: newTagline || undefined,
-        hsn_code: "22021010",
-        gst_rate_bps: 1800,
-        status: "draft",
-      });
+  const createProductMutation = useMutation({
+    mutationFn: adminApi.createProduct,
+    onSuccess: async () => {
       setNewName("");
       setNewSlug("");
       setNewTagline("");
-      await loadAdminData();
-    } catch (err) {
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
       setError(
         err instanceof ApiProblemError ? err.message : "Could not create product.",
       );
-    }
+    },
+  });
+
+  const handleAdjustStock = (variantId: string, delta: number) => {
+    stockMutation.mutate({ variantId, delta });
   };
+
+  const handleCreateProduct = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    createProductMutation.mutate({
+      name: newName,
+      slug: newSlug,
+      tagline: newTagline || undefined,
+      hsn_code: "22021010",
+      gst_rate_bps: 1800,
+      status: "draft",
+    });
+  };
+
+  const loading =
+    meQuery.isLoading ||
+    (isAdmin && (summaryQuery.isLoading || productsQuery.isLoading));
+  const authorized = Boolean(isAdmin);
+  const summary = summaryQuery.data ?? null;
+  const products = productsQuery.data?.data ?? [];
+  const auditLogs = auditQuery.data ?? [];
+  const authDeniedMessage =
+    meQuery.error instanceof ApiProblemError
+      ? meQuery.error.message
+      : meQuery.data && meQuery.data.role !== "admin"
+        ? "Admin privileges are required to view operations."
+        : "Sign in as an administrator to access this console.";
+  const displayError = error || (!authorized ? authDeniedMessage : null);
 
   return (
     <ShowcaseShell>
@@ -119,7 +141,7 @@ export default function AdminDashboardPage() {
             <h1 className="mt-5 text-3xl font-semibold tracking-[-0.03em] text-[#0E0E10]">
               Admin Access Required
             </h1>
-            <p className="mt-3 text-sm text-[#0E0E10]/75">{error}</p>
+            <p className="mt-3 text-sm text-[#0E0E10]/75">{displayError}</p>
             <div className="mt-7 flex justify-center gap-3">
               <Link
                 href="/login"

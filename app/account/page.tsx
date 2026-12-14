@@ -3,15 +3,14 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, MapPin, Plus, ShieldCheck, Trash2, User } from "lucide-react";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
-import { ApiAddress, ApiProblemError, ApiUser, authApi } from "@/lib/api-client";
+import { ApiProblemError, authApi, queryKeys } from "@/lib/api-client";
 
 export default function AccountPage() {
   const router = useRouter();
-  const [user, setUser] = useState<ApiUser | null>(null);
-  const [addresses, setAddresses] = useState<ApiAddress[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -26,89 +25,110 @@ export default function AccountPage() {
   const [addrStateCode, setAddrStateCode] = useState("27");
   const [addrPin, setAddrPin] = useState("400051");
 
-  const loadAccount = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const me = await authApi.me();
-      setUser(me);
-      setFullName(me.full_name);
-      setPhone(me.phone || "");
-      const saved = await authApi.listAddresses();
-      setAddresses(saved);
-    } catch (err) {
-      if (err instanceof ApiProblemError && err.status === 401) {
-        setUser(null);
-      } else {
-        setError(
-          err instanceof ApiProblemError ? err.message : "Backend API unavailable.",
-        );
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const meQuery = useQuery({
+    queryKey: queryKeys.me,
+    queryFn: authApi.me,
+  });
+
+  const user = meQuery.data ?? null;
 
   useEffect(() => {
-    void loadAccount();
-  }, []);
+    if (meQuery.data) {
+      setFullName(meQuery.data.full_name);
+      setPhone(meQuery.data.phone || "");
+    }
+  }, [meQuery.data]);
 
-  const handleSaveProfile = async (e: FormEvent) => {
+  const addressesQuery = useQuery({
+    queryKey: queryKeys.addresses,
+    queryFn: authApi.listAddresses,
+    enabled: Boolean(user),
+  });
+
+  const addresses = addressesQuery.data ?? [];
+  const loading = meQuery.isLoading;
+  const authError =
+    meQuery.error instanceof ApiProblemError && meQuery.error.status !== 401
+      ? meQuery.error.message
+      : null;
+
+  const profileMutation = useMutation({
+    mutationFn: authApi.updateProfile,
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.me, updated);
+      setFeedback("Profile updated.");
+      setError(null);
+    },
+    onError: (err) => {
+      setError(err instanceof ApiProblemError ? err.message : "Profile update failed.");
+    },
+  });
+
+  const addAddressMutation = useMutation({
+    mutationFn: authApi.createAddress,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
+      setAddrLine1("");
+      setShowAddrForm(false);
+      setError(null);
+    },
+    onError: (err) => {
+      setError(err instanceof ApiProblemError ? err.message : "Unable to add address.");
+    },
+  });
+
+  const deleteAddressMutation = useMutation({
+    mutationFn: authApi.deleteAddress,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.addresses });
+    },
+    onError: (err) => {
+      setError(err instanceof ApiProblemError ? err.message : "Unable to remove address.");
+    },
+  });
+
+  const logoutMutation = useMutation({
+    mutationFn: authApi.logout,
+    onSettled: () => {
+      queryClient.removeQueries({ queryKey: ["auth"] });
+      queryClient.removeQueries({ queryKey: ["admin"] });
+      router.push("/login");
+    },
+  });
+
+  const handleSaveProfile = (e: FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     setError(null);
-    try {
-      const updated = await authApi.updateProfile({
-        full_name: fullName,
-        phone: phone.trim() || undefined,
-      });
-      setUser(updated);
-      setFeedback("Profile updated.");
-    } catch (err) {
-      setError(err instanceof ApiProblemError ? err.message : "Profile update failed.");
-    }
+    profileMutation.mutate({
+      full_name: fullName,
+      phone: phone.trim() || undefined,
+    });
   };
 
-  const handleAddAddress = async (e: FormEvent) => {
+  const handleAddAddress = (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setError(null);
-    try {
-      const created = await authApi.createAddress({
-        label: addrLabel,
-        full_name: user.full_name,
-        phone: phone || "9820011223",
-        line1: addrLine1,
-        city: addrCity,
-        state: addrState,
-        state_code: addrStateCode,
-        pincode: addrPin,
-        is_default: addresses.length === 0,
-      });
-      setAddresses((prev) => [created, ...prev]);
-      setAddrLine1("");
-      setShowAddrForm(false);
-    } catch (err) {
-      setError(err instanceof ApiProblemError ? err.message : "Unable to add address.");
-    }
+    addAddressMutation.mutate({
+      label: addrLabel,
+      full_name: user.full_name,
+      phone: phone || "9820011223",
+      line1: addrLine1,
+      city: addrCity,
+      state: addrState,
+      state_code: addrStateCode,
+      pincode: addrPin,
+      is_default: addresses.length === 0,
+    });
   };
 
-  const handleDeleteAddress = async (id: string) => {
-    try {
-      await authApi.deleteAddress(id);
-      setAddresses((prev) => prev.filter((a) => a.id !== id));
-    } catch (err) {
-      setError(err instanceof ApiProblemError ? err.message : "Unable to remove address.");
-    }
+  const handleDeleteAddress = (id: string) => {
+    deleteAddressMutation.mutate(id);
   };
 
-  const handleLogout = async () => {
-    try {
-      await authApi.logout();
-      router.push("/login");
-    } catch {
-      router.push("/login");
-    }
+  const handleLogout = () => {
+    logoutMutation.mutate();
   };
 
   return (
@@ -128,6 +148,7 @@ export default function AccountPage() {
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#0E0E10]/75">
               {error ||
+                authError ||
                 "View your saved delivery addresses, B2B status, and profile details."}
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
