@@ -3,11 +3,26 @@
 import { create } from "zustand";
 import { ShowcaseProduct, showcaseProducts } from "@/config/showcase-data";
 import { productSkuMeta } from "@/config/phase2-data";
-import { cartApi } from "./api-client";
+import { ApiCart, ApiCartLine, cartApi } from "./api-client";
 
 export interface DemoCartItem {
   product: ShowcaseProduct;
   qty: number;
+  serverLineId?: string;
+}
+
+type CartCacheSyncListener = (cart: ApiCart) => void;
+let cartCacheSyncListener: CartCacheSyncListener | null = null;
+let lastServerSyncAt = 0;
+
+export function registerCartCacheSyncListener(
+  listener: CartCacheSyncListener | null,
+): void {
+  cartCacheSyncListener = listener;
+}
+
+export function getLastCartServerSyncAt(): number {
+  return lastServerSyncAt;
 }
 
 interface DemoState {
@@ -22,14 +37,54 @@ interface DemoState {
   openSearch: () => void;
   closeSearch: () => void;
   setQuickViewProduct: (product: ShowcaseProduct | null) => void;
+  hydrateFromServerCart: (lines: ApiCartLine[], syncedAt?: number) => void;
   addToCart: (product: ShowcaseProduct, qty?: number) => void;
   updateQty: (productId: string, qty: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
 }
 
-export const useDemoStore = create<DemoState>((set) => ({
-  items: [{ product: showcaseProducts[0], qty: 2 }],
+function mapServerLineToDemoItem(line: ApiCartLine): DemoCartItem {
+  const matched = showcaseProducts.find(
+    (p) => productSkuMeta[p.id]?.sku === line.sku || p.slug === line.product_slug
+  );
+  if (matched) {
+    return { product: matched, qty: line.qty, serverLineId: line.id };
+  }
+  const fallbackProduct: ShowcaseProduct = {
+    id: line.variant_id,
+    slug: line.product_slug,
+    name: line.product_name,
+    line: line.product_name.toLowerCase().includes("cola")
+      ? "Botanical Cola"
+      : "Citrus Spark",
+    category:
+      line.variant_label.toLowerCase().includes("pack") ||
+      line.variant_label.toLowerCase().includes("case")
+        ? "packs"
+        : "citrus",
+    variantLabel: line.variant_label,
+    sizeMl: 250,
+    packQty: 1,
+    mrpPaise: line.unit_price_paise,
+    pricePaise: line.unit_price_paise,
+    badge: "In Bag",
+    tagline: line.variant_label,
+    description: "",
+    ingredients: "",
+    nutritionPer100ml: { energy: "", carbs: "", sugars: "", sodium: "" },
+    themeBg: "#121216",
+    themeAccent: "#F4F1EA",
+    themeInk: "#FFFFFF",
+    image: line.image_url || showcaseProducts[0].image,
+    inStock: line.max_qty > 0,
+    stockCount: line.max_qty,
+  };
+  return { product: fallbackProduct, qty: line.qty, serverLineId: line.id };
+}
+
+export const useDemoStore = create<DemoState>((set, get) => ({
+  items: [],
   isCartOpen: false,
   isSearchOpen: false,
   quickViewProduct: null,
@@ -40,10 +95,23 @@ export const useDemoStore = create<DemoState>((set) => ({
   openSearch: () => set({ isSearchOpen: true }),
   closeSearch: () => set({ isSearchOpen: false }),
   setQuickViewProduct: (product) => set({ quickViewProduct: product }),
+  hydrateFromServerCart: (lines, syncedAt) => {
+    lastServerSyncAt = Math.max(lastServerSyncAt, syncedAt ?? Date.now());
+    set({
+      items: lines.map(mapServerLineToDemoItem),
+    });
+  },
   addToCart: (product, qty = 1) => {
+    lastServerSyncAt = Date.now();
     const sku = productSkuMeta[product.id]?.sku;
     if (sku && typeof window !== "undefined") {
-      void cartApi.addItem({ sku, qty }).catch(() => undefined);
+      void cartApi
+        .addItem({ sku, qty })
+        .then((cart) => {
+          get().hydrateFromServerCart(cart.items);
+          cartCacheSyncListener?.(cart);
+        })
+        .catch(() => undefined);
     }
     set((state) => {
       const existing = state.items.find((i) => i.product.id === product.id);
@@ -61,16 +129,46 @@ export const useDemoStore = create<DemoState>((set) => ({
       };
     });
   },
-  updateQty: (productId, qty) =>
+  updateQty: (productId, qty) => {
+    lastServerSyncAt = Date.now();
+    const existing = get().items.find((i) => i.product.id === productId);
+    if (existing?.serverLineId && typeof window !== "undefined") {
+      const req =
+        qty <= 0
+          ? cartApi.removeItem(existing.serverLineId)
+          : cartApi.updateQty(existing.serverLineId, qty);
+      void req
+        .then((cart) => {
+          get().hydrateFromServerCart(cart.items);
+          cartCacheSyncListener?.(cart);
+        })
+        .catch(() => undefined);
+    }
     set((state) => ({
       items:
         qty <= 0
           ? state.items.filter((i) => i.product.id !== productId)
           : state.items.map((i) => (i.product.id === productId ? { ...i, qty } : i)),
-    })),
-  removeItem: (productId) =>
+    }));
+  },
+  removeItem: (productId) => {
+    lastServerSyncAt = Date.now();
+    const existing = get().items.find((i) => i.product.id === productId);
+    if (existing?.serverLineId && typeof window !== "undefined") {
+      void cartApi
+        .removeItem(existing.serverLineId)
+        .then((cart) => {
+          get().hydrateFromServerCart(cart.items);
+          cartCacheSyncListener?.(cart);
+        })
+        .catch(() => undefined);
+    }
     set((state) => ({
       items: state.items.filter((i) => i.product.id !== productId),
-    })),
-  clearCart: () => set({ items: [] }),
+    }));
+  },
+  clearCart: () => {
+    lastServerSyncAt = Date.now();
+    set({ items: [] });
+  },
 }));
