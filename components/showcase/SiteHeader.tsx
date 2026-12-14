@@ -12,6 +12,7 @@ import {
   Menu,
   Search,
   ShoppingBag,
+  User,
   X,
 } from "lucide-react";
 import { brand } from "@/config/brand";
@@ -208,6 +209,15 @@ export function SiteHeader() {
               >
                 <Search className="h-4 w-4 lg:h-5 lg:w-5" />
               </button>
+
+              {/* Account Link (Desktop) */}
+              <Link
+                href="/account"
+                aria-label="Account and Admin"
+                className="hidden h-12 w-12 items-center justify-center rounded-full border border-black/20 bg-white/75 text-[#0E0E10] backdrop-blur-md transition-colors hover:bg-white lg:inline-flex"
+              >
+                <User className="h-4.5 w-4.5" />
+              </Link>
 
               {/* Bag Pill (Desktop header; on mobile lives cleanly in drawer + badge if items > 0) */}
               <button
@@ -439,6 +449,14 @@ export function SiteHeader() {
             </ul>
 
             <div className="mt-8 space-y-3">
+              <Link
+                href="/account"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-black/20 text-sm font-semibold text-[var(--brand-ink)]"
+              >
+                <User className="h-4 w-4" />
+                <span>Account &amp; Sign In</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {

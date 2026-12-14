@@ -24,6 +24,7 @@ import {
   checkPincodeServiceability,
   productSkuMeta,
 } from "@/config/phase2-data";
+import { API_BASE_URL } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 
 export function ProductDetailClient({
@@ -48,14 +49,52 @@ export function ProductDetailClient({
   const isOut = !product.inStock || product.stockCount === 0;
   const savingsPaise = Math.max(0, product.mrpPaise - product.pricePaise);
 
+  const lookupPincode = async (rawPin: string) => {
+    const clean = rawPin.trim();
+    if (!/^[1-9][0-9]{5}$/.test(clean)) {
+      setPinResult(checkPincodeServiceability(clean));
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/pincodes/${clean}`);
+      if (res.ok) {
+        const info = (await res.json()) as {
+          city: string;
+          state: string;
+          serviceable: boolean;
+          delivery_days_min?: number | null;
+          delivery_days_max?: number | null;
+        };
+        const days =
+          info.delivery_days_min && info.delivery_days_max
+            ? `${info.delivery_days_min}–${info.delivery_days_max} business days`
+            : "2–4 business days";
+        setPinResult({
+          validFormat: true,
+          serviceable: info.serviceable,
+          city: info.city,
+          state: info.state,
+          estimatedDays: days,
+          message: info.serviceable
+            ? `Serviceable in ${info.city}, ${info.state} · Estimated delivery in ${days}.`
+            : `Delivery is not yet active for PIN ${clean}.`,
+        });
+        return;
+      }
+    } catch {
+      // Fallback transparently to local metro database when backend API is offline
+    }
+    setPinResult(checkPincodeServiceability(clean));
+  };
+
   const handlePincodeSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setPinResult(checkPincodeServiceability(pinInput));
+    void lookupPincode(pinInput);
   };
 
   const handleQuickPin = (pin: string) => {
     setPinInput(pin);
-    setPinResult(checkPincodeServiceability(pin));
+    void lookupPincode(pin);
   };
 
   return (
