@@ -144,11 +144,11 @@ export default function AccountPage() {
     <ShowcaseShell>
       <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         {loading ? (
-          <div className="rounded-[32px] border border-white/65 bg-white/65 p-10 text-center backdrop-blur-2xl">
+          <div className="rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-10 text-center">
             <p className="text-sm font-semibold text-[#0E0E10]/70">Loading account...</p>
           </div>
         ) : !user ? (
-          <div className="mx-auto max-w-xl rounded-[32px] border border-white/65 bg-white/65 p-8 text-center shadow-sm backdrop-blur-2xl sm:p-12">
+          <div className="mx-auto max-w-xl rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-8 text-center sm:p-12">
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0E0E10] text-white">
               <User className="h-5 w-5" />
             </span>
@@ -169,7 +169,7 @@ export default function AccountPage() {
               </Link>
               <Link
                 href="/register"
-                className="inline-flex min-h-[48px] items-center rounded-full border border-[#0E0E10]/20 bg-white/80 px-7 py-3 text-sm font-bold text-[#0E0E10]"
+                className="inline-flex min-h-[48px] items-center rounded-full border border-zinc-300 bg-white px-7 py-3 text-sm font-bold text-[#0E0E10] hover:bg-zinc-100"
               >
                 Create Account
               </Link>
@@ -177,7 +177,7 @@ export default function AccountPage() {
           </div>
         ) : (
           <div className="space-y-8">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[32px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-8">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#0E0E10] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
@@ -203,7 +203,7 @@ export default function AccountPage() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0E0E10]/20 bg-white/80 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#0E0E10] hover:bg-white"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#0E0E10] hover:bg-zinc-100"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Log Out</span>
@@ -226,7 +226,7 @@ export default function AccountPage() {
               {/* Profile Form */}
               <form
                 onSubmit={handleSaveProfile}
-                className="rounded-[28px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl lg:col-span-5"
+                className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs lg:col-span-5"
               >
                 <h2 className="text-xl font-bold text-[#0E0E10]">Profile Details</h2>
                 <div className="mt-4 space-y-4">
@@ -243,7 +243,7 @@ export default function AccountPage() {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0E0E10]/15 bg-white/85 px-3.5 text-sm"
+                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-zinc-300 bg-white px-3.5 text-sm"
                     />
                   </div>
                   <div>
@@ -259,7 +259,7 @@ export default function AccountPage() {
                       maxLength={10}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0E0E10]/15 bg-white/85 px-3.5 text-sm"
+                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-zinc-300 bg-white px-3.5 text-sm"
                     />
                   </div>
                   <button
@@ -272,7 +272,7 @@ export default function AccountPage() {
               </form>
 
               {/* Saved Addresses */}
-              <div className="rounded-[28px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl lg:col-span-7">
+              <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs lg:col-span-7">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-xl font-bold text-[#0E0E10]">Saved Addresses</h2>
                   <button
@@ -288,7 +288,7 @@ export default function AccountPage() {
                 {showAddrForm && (
                   <form
                     onSubmit={handleAddAddress}
-                    className="mt-4 grid gap-3 rounded-2xl border border-[#0E0E10]/10 bg-white/80 p-4 sm:grid-cols-2"
+                    className="mt-4 grid gap-3 rounded-2xl border border-zinc-200 bg-[#F7F7F8] p-4 sm:grid-cols-2"
                   >
                     <input
                       type="text"
@@ -359,7 +359,7 @@ export default function AccountPage() {
                     addresses.map((addr) => (
                       <div
                         key={addr.id}
-                        className="flex items-start justify-between gap-4 rounded-2xl border border-white/75 bg-white/80 p-4"
+                        className="flex items-start justify-between gap-4 rounded-2xl border border-zinc-200 bg-[#FAFAFA] p-4"
                       >
                         <div className="flex items-start gap-3">
                           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#0E0E10]/60" />
@@ -388,7 +388,7 @@ export default function AccountPage() {
             </div>
 
             {/* Order History */}
-            <div className="rounded-[28px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl">
+            <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-[#0E0E10]">
                   Order History ({orders.length})
@@ -413,7 +413,7 @@ export default function AccountPage() {
                     <Link
                       key={order.order_no}
                       href={`/orders/${order.order_no}`}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/75 bg-white/80 p-4 transition-colors hover:bg-white"
+                      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-[#FAFAFA] p-4 transition-colors hover:bg-zinc-100/70"
                     >
                       <div>
                         <p className="font-mono text-sm font-bold text-[#0E0E10]">

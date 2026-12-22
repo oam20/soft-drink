@@ -69,7 +69,7 @@ export default async function LegalDocumentPage({
                 className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
                   active
                     ? "bg-[#0E0E10] text-white"
-                    : "border border-white/65 bg-white/60 text-[#0E0E10] backdrop-blur-xl hover:bg-white/85"
+                    : "border border-zinc-300 bg-white text-[#0E0E10] hover:bg-zinc-100"
                 }`}
               >
                 {item.title.split(" (")[0]}
@@ -78,8 +78,8 @@ export default async function LegalDocumentPage({
           })}
         </nav>
 
-        <article className="mt-6 rounded-[32px] border border-white/65 bg-white/65 p-6 shadow-sm backdrop-blur-2xl sm:p-10 lg:p-12">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/80 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+        <article className="mt-6 rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-10 lg:p-12">
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-[#F7F7F8] px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
             <Shield className="h-3.5 w-3.5" />
             LEGAL &amp; INDIA COMPLIANCE
           </span>
@@ -109,7 +109,7 @@ export default async function LegalDocumentPage({
             ))}
           </div>
 
-          <div className="mt-10 rounded-2xl border border-[#0E0E10]/10 bg-white/75 p-5 text-xs leading-relaxed text-[#0E0E10]/75">
+          <div className="mt-10 rounded-2xl border border-zinc-200 bg-[#F7F7F8] p-5 text-xs leading-relaxed text-[#0E0E10]/75">
             <strong className="font-bold text-[#0E0E10]">{brand.legal.companyName}</strong> ·{" "}
             {brand.legal.address} · FSSAI Lic. No. {brand.legal.fssai} · GSTIN:{" "}
             {brand.legal.gstin}

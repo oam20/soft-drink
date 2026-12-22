@@ -209,7 +209,7 @@ export default function CheckoutPage() {
       <div className="mx-auto max-w-[1280px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         <Link
           href="/products"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/65 bg-white/60 px-5 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] backdrop-blur-xl hover:bg-white"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] hover:bg-zinc-100"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Store</span>
@@ -217,8 +217,8 @@ export default function CheckoutPage() {
 
         <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:items-start">
           {/* Left: Shipping & Payment */}
-          <div className="rounded-[32px] border border-white/65 bg-white/70 p-6 shadow-sm backdrop-blur-2xl sm:p-8 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/80 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+          <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-8 lg:col-span-7">
+            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-[#F7F7F8] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
               <Lock className="h-3.5 w-3.5" />
               SECURE INDIA CHECKOUT (INR)
             </span>
@@ -236,7 +236,7 @@ export default function CheckoutPage() {
             )}
 
             {pendingCheckout ? (
-              <div className="mt-6 space-y-5 rounded-2xl border border-[#0E0E10]/15 bg-white/85 p-6">
+              <div className="mt-6 space-y-5 rounded-2xl border border-zinc-200 bg-[#F7F7F8] p-6">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-extrabold uppercase tracking-wider text-[#0E0E10]/60">
@@ -490,7 +490,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Right: Server-Computed Summary */}
-          <aside className="rounded-[32px] border border-white/65 bg-white/70 p-6 shadow-sm backdrop-blur-2xl sm:p-8 lg:col-span-5">
+          <aside className="rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-8 lg:col-span-5">
             <h2 className="text-xl font-bold text-[#0E0E10]">Order Summary</h2>
             <p className="mt-1 text-xs text-[#0E0E10]/65">
               Server-verified INR prices (inclusive of GST)
@@ -499,7 +499,7 @@ export default function CheckoutPage() {
             {cartQuery.isLoading ? (
               <p className="mt-6 text-sm text-[#0E0E10]/65">Calculating bag...</p>
             ) : !cart || cart.items.length === 0 ? (
-              <div className="mt-6 rounded-2xl border border-[#0E0E10]/10 bg-white/75 p-5 text-sm text-[#0E0E10]/75">
+              <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-[#0E0E10]/75">
                 {pendingCheckout
                   ? `Stock reserved for ${pendingCheckout.order_no}.`
                   : "Your server bag is currently empty. Add drinks from the catalog."}
@@ -562,7 +562,7 @@ export default function CheckoutPage() {
               </>
             )}
 
-            <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-[#0E0E10]/10 bg-white/80 p-4 text-xs text-[#0E0E10]/75">
+            <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-zinc-200 bg-white p-4 text-xs text-[#0E0E10]/75">
               <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" />
               <span>
                 Zero card details touch our servers. Payments are verified via signed Razorpay webhooks.

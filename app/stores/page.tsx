@@ -25,7 +25,7 @@ export default function StoresPage() {
   return (
     <ShowcaseShell>
       <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
-        <div className="rounded-[32px] border border-white/65 bg-white/70 p-6 backdrop-blur-2xl sm:p-10">
+        <div className="rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-10">
           <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]/60">WHERE TO BUY</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-[#0E0E10]">Find Solara near you</h1>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -37,7 +37,7 @@ export default function StoresPage() {
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {(storesQuery.data || []).map((store) => (
-              <article key={store.id} className="rounded-2xl border border-black/10 bg-white/80 p-5">
+              <article key={store.id} className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs">
                 <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-[#0E0E10]/55">{store.store_type}</p><h2 className="mt-1 text-xl font-bold text-[#0E0E10]">{store.name}</h2></div><MapPin className="h-5 w-5 text-[var(--brand-primary)]" /></div>
                 <p className="mt-3 text-sm text-[#0E0E10]/70">{store.address}, {store.city}, {store.pincode}</p>
                 {store.distance_km !== null && <p className="mt-2 text-xs font-bold text-emerald-700">{store.distance_km} km away</p>}

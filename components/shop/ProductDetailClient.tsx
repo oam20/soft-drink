@@ -164,7 +164,7 @@ export function ProductDetailClient({
       <div className="mt-4">
         <Link
           href="/products"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/60 bg-white/50 px-5 text-xs font-bold uppercase tracking-wider text-[#0E0E10] backdrop-blur-md hover:bg-white"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 text-xs font-bold uppercase tracking-wider text-[#0E0E10] hover:bg-zinc-100"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>All Drinks</span>
@@ -175,7 +175,7 @@ export function ProductDetailClient({
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Left: Product Gallery */}
         <div className="lg:col-span-6">
-          <div className="overflow-hidden rounded-[32px] border border-white/65 bg-white/60 p-6 shadow-xl backdrop-blur-2xl sm:p-10">
+          <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-10">
             <div
               className="relative flex aspect-square max-h-[480px] w-full items-center justify-center overflow-hidden rounded-3xl"
               style={{
@@ -216,7 +216,7 @@ export function ProductDetailClient({
                     className={`flex min-h-[48px] items-center gap-2.5 rounded-2xl border px-4 py-2 text-xs font-bold transition-all ${
                       active
                         ? "border-[#0E0E10] bg-[#0E0E10] text-white shadow-md"
-                        : "border-black/10 bg-white/80 text-[#0E0E10] hover:bg-white"
+                        : "border-zinc-200 bg-white text-[#0E0E10] hover:bg-zinc-50"
                     }`}
                   >
                     <Image
@@ -236,7 +236,7 @@ export function ProductDetailClient({
 
         {/* Right: Variant Picker, Pricing, Add to Bag, Pincode Check & Declarations */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="rounded-[32px] border border-white/65 bg-white/65 p-6 shadow-xl backdrop-blur-2xl sm:p-8">
+          <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#0E0E10]/60">
                 {product.line} · SKU {meta?.sku}
@@ -301,7 +301,7 @@ export function ProductDetailClient({
                       className={`flex min-h-[56px] items-center justify-between rounded-2xl border px-4 py-3 transition-all ${
                         selected
                           ? "border-[#0E0E10] bg-[#0E0E10] text-white shadow-md"
-                          : "border-black/10 bg-white/75 text-[#0E0E10] hover:bg-white"
+                          : "border-zinc-200 bg-white text-[#0E0E10] hover:bg-zinc-50"
                       }`}
                     >
                       <div>
@@ -365,7 +365,7 @@ export function ProductDetailClient({
             </div>
 
             {/* Pincode Serviceability Check (FR-CA-04) */}
-            <div className="mt-7 rounded-2xl border border-black/10 bg-white/80 p-5">
+            <div className="mt-7 rounded-2xl border border-zinc-200 bg-[#FAFAFA] p-5">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10]">
                 <Truck className="h-4 w-4 text-[var(--brand-primary)]" />
                 <span>Check Delivery Pincode</span>
@@ -429,7 +429,7 @@ export function ProductDetailClient({
           </div>
 
           {/* Ingredients, Nutrition & Legal Metrology (FR-CA-03, §10) */}
-          <div className="rounded-[32px] border border-white/65 bg-white/65 p-6 shadow-xl backdrop-blur-2xl sm:p-8">
+          <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-8">
             <h2 className="text-lg font-bold text-[#0E0E10]">
               Ingredients, Nutrition &amp; Pack Declarations
             </h2>
@@ -459,7 +459,7 @@ export function ProductDetailClient({
                 ].map((n) => (
                   <div
                     key={n.label}
-                    className="rounded-2xl border border-black/5 bg-white/85 p-3.5 text-center"
+                    className="rounded-2xl border border-zinc-200 bg-[#F7F7F8] p-3.5 text-center"
                   >
                     <span className="block text-[11px] font-semibold text-[#0E0E10]/60">
                       {n.label}

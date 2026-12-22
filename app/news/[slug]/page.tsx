@@ -88,19 +88,19 @@ export default async function NewsArticlePage({
       <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         <Link
           href="/news"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/65 bg-white/60 px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] backdrop-blur-xl transition-colors hover:bg-white"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] transition-colors hover:bg-zinc-100"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Newsroom</span>
         </Link>
 
-        <article className="mt-6 overflow-hidden rounded-[32px] border border-white/65 bg-white/65 shadow-sm backdrop-blur-2xl">
+        <article className="mt-6 overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-xs">
           <div className="p-6 sm:p-10 lg:p-12">
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <span className="rounded-full bg-[#0E0E10] px-3.5 py-1 font-extrabold uppercase tracking-wider text-white">
                 {article.sourceLabel}
               </span>
-              <span className="rounded-full border border-[#0E0E10]/15 bg-white/75 px-3 py-1 font-bold text-[#0E0E10]">
+              <span className="rounded-full border border-zinc-200 bg-[#F7F7F8] px-3 py-1 font-bold text-[#0E0E10]">
                 {article.category}
               </span>
               <span className="font-semibold text-[#0E0E10]/70">
@@ -115,7 +115,7 @@ export default async function NewsArticlePage({
           </div>
 
           <div
-            className="relative aspect-[16/9] w-full overflow-hidden border-y border-white/50"
+            className="relative aspect-[16/9] w-full overflow-hidden border-y border-zinc-200"
             style={{ backgroundColor: article.accentHex }}
           >
             {article.cardVariant === "press" ? (
@@ -154,7 +154,7 @@ export default async function NewsArticlePage({
             ))}
 
             {detail?.quote && (
-              <blockquote className="rounded-[24px] border border-white/70 bg-white/70 p-6 sm:p-8">
+              <blockquote className="rounded-2xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-8">
                 <Quote className="h-6 w-6 text-[#0E0E10]/40" />
                 <p className="mt-3 text-lg font-semibold leading-relaxed text-[#0E0E10] sm:text-xl">
                   &ldquo;{detail.quote}&rdquo;
@@ -166,7 +166,7 @@ export default async function NewsArticlePage({
             )}
 
             {detail?.keyHighlights && detail.keyHighlights.length > 0 && (
-              <div className="rounded-[24px] border border-[#0E0E10]/10 bg-white/60 p-6">
+              <div className="rounded-2xl border border-zinc-200 bg-[#F7F7F8] p-6">
                 <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]/70">
                   KEY HIGHLIGHTS
                 </h2>
@@ -196,7 +196,7 @@ export default async function NewsArticlePage({
               <Link
                 key={item.id}
                 href={`/news/${item.slug}`}
-                className="group flex flex-col justify-between rounded-[24px] border border-white/65 bg-white/60 p-5 backdrop-blur-xl transition-all hover:bg-white/85"
+                className="group flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-5 transition-all hover:border-zinc-300 hover:shadow-md"
               >
                 <div>
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0E0E10]/65">

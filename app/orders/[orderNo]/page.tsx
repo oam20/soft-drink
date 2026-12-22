@@ -72,7 +72,7 @@ export default function OrderDetailPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/account"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/65 bg-white/60 px-5 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] backdrop-blur-xl hover:bg-white"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] hover:bg-zinc-100"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Account</span>
@@ -80,20 +80,20 @@ export default function OrderDetailPage({
 
           <Link
             href="/orders/track"
-            className="inline-flex min-h-[44px] items-center rounded-full border border-white/65 bg-white/60 px-5 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] backdrop-blur-xl hover:bg-white"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-zinc-300 bg-white px-5 text-xs font-extrabold uppercase tracking-wider text-[#0E0E10] hover:bg-zinc-100"
           >
             Track Another Order
           </Link>
         </div>
 
         {orderQuery.isLoading ? (
-          <div className="mt-6 rounded-[32px] border border-white/65 bg-white/65 p-10 text-center backdrop-blur-2xl">
+          <div className="mt-6 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-10 text-center">
             <p className="text-sm font-semibold text-[#0E0E10]/70">
               Loading order {orderNo}...
             </p>
           </div>
         ) : !order ? (
-          <div className="mt-6 rounded-[32px] border border-white/65 bg-white/65 p-10 text-center backdrop-blur-2xl">
+          <div className="mt-6 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-10 text-center">
             <h1 className="text-2xl font-bold text-[#0E0E10]">Order Not Found</h1>
             <p className="mt-2 text-sm text-[#0E0E10]/70">
               Sign in or use Guest Order Tracking with the email/phone used at checkout.
@@ -108,7 +108,7 @@ export default function OrderDetailPage({
         ) : (
           <div className="mt-6 space-y-6">
             {/* Header Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[32px] border border-white/65 bg-white/70 p-6 shadow-sm backdrop-blur-2xl sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-8">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#0E0E10] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
@@ -251,7 +251,7 @@ export default function OrderDetailPage({
 
             <div className="grid gap-6 lg:grid-cols-12">
               {/* Items & Totals */}
-              <div className="rounded-[28px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl lg:col-span-7">
+              <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs lg:col-span-7">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[#0E0E10]">
                   <Package className="h-5 w-5" />
                   <span>Items ({order.item_count})</span>
@@ -303,14 +303,14 @@ export default function OrderDetailPage({
               {/* Timeline & Shipments */}
               <div className="space-y-6 lg:col-span-5">
                 {order.shipments.length > 0 && (
-                  <div className="rounded-[28px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl">
+                  <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs">
                     <h2 className="flex items-center gap-2 text-lg font-bold text-[#0E0E10]">
                       <Truck className="h-5 w-5" />
                       <span>Shipment Tracking</span>
                     </h2>
                     <div className="mt-4 space-y-3 text-sm">
                       {order.shipments.map((sh) => (
-                        <div key={sh.id} className="rounded-2xl bg-white/80 p-4">
+                        <div key={sh.id} className="rounded-2xl border border-zinc-200 bg-[#F7F7F8] p-4">
                           <p className="font-bold text-[#0E0E10]">{sh.carrier}</p>
                           {sh.awb && (
                             <p className="mt-1 font-mono text-xs text-[#0E0E10]/75">
@@ -333,7 +333,7 @@ export default function OrderDetailPage({
                   </div>
                 )}
 
-                <div className="rounded-[28px] border border-white/65 bg-white/65 p-6 backdrop-blur-2xl">
+                <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs">
                   <h2 className="flex items-center gap-2 text-lg font-bold text-[#0E0E10]">
                     <CheckCircle2 className="h-5 w-5" />
                     <span>Order Timeline</span>

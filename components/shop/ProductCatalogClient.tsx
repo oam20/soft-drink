@@ -69,7 +69,7 @@ export function ProductCatalogClient() {
               className={`relative min-h-[44px] rounded-full px-6 py-2.5 text-sm font-bold transition-colors ${
                 active
                   ? "text-white"
-                  : "border border-white/60 bg-white/45 text-[#0E0E10] backdrop-blur-md hover:bg-white/75"
+                  : "border border-zinc-300 bg-white text-[#0E0E10] hover:bg-zinc-100"
               }`}
             >
               {active && (
@@ -97,7 +97,7 @@ export function ProductCatalogClient() {
               key={product.id}
               layout={tier !== "none"}
               whileHover={tier === "full" ? { y: -6 } : undefined}
-              className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-white/65 bg-white/60 p-6 shadow-lg backdrop-blur-2xl transition-shadow hover:shadow-2xl"
+              className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs transition-all hover:border-zinc-300 hover:shadow-lg"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -132,7 +132,7 @@ export function ProductCatalogClient() {
                   href={`/products/${product.slug}`}
                   className="my-6 flex items-center justify-center rounded-2xl py-2"
                 >
-                  <div className="relative flex h-48 w-48 items-center justify-center rounded-full bg-white/70 shadow-inner transition-transform duration-300 group-hover:scale-105">
+                  <div className="relative flex h-48 w-48 items-center justify-center rounded-full bg-[#F4F4F5] transition-transform duration-300 group-hover:scale-105">
                     <Image
                       src={product.image}
                       alt={`${product.name} ${product.variantLabel}`}
@@ -193,7 +193,7 @@ export function ProductCatalogClient() {
                   </button>
                   <Link
                     href={`/products/${product.slug}`}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1 rounded-full border border-[#0E0E10]/20 bg-white/75 px-4 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-white"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-1 rounded-full border border-zinc-300 bg-white px-4 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-zinc-100"
                   >
                     <span>Details</span>
                     <ArrowRight className="h-4 w-4" />
@@ -206,7 +206,7 @@ export function ProductCatalogClient() {
       </div>
 
       {/* Store Locator & Partnerships Banner */}
-      <div className="mt-14 flex flex-col items-center justify-between gap-6 rounded-[28px] border border-white/60 bg-white/55 p-8 shadow-lg backdrop-blur-2xl sm:flex-row">
+      <div className="mt-14 flex flex-col items-center justify-between gap-6 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-8 sm:flex-row">
         <div className="flex items-start gap-4">
           <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0E0E10] text-white">
             <ShieldCheck className="h-6 w-6" />
@@ -230,7 +230,7 @@ export function ProductCatalogClient() {
           </Link>
           <Link
             href="/contact?topic=partnerships"
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full border border-[#0E0E10]/20 bg-white/80 px-6 py-3 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-white"
+            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full border border-zinc-300 bg-white px-6 py-3 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-zinc-100"
           >
             <span>Partnerships</span>
           </Link>

@@ -14,8 +14,8 @@ export default function MaintenancePage() {
   return (
     <ShowcaseShell>
       <div className="mx-auto flex min-h-[65vh] max-w-[920px] items-center justify-center px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
-        <div className="w-full rounded-[32px] border border-white/65 bg-white/65 p-8 text-center shadow-sm backdrop-blur-2xl sm:p-14">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/80 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+        <div className="w-full rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-8 text-center sm:p-14">
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
             <Wrench className="h-3.5 w-3.5" />
             SCHEDULED MAINTENANCE
           </span>

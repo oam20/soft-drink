@@ -21,8 +21,8 @@ export function NewsroomClient() {
   return (
     <div className="mx-auto max-w-[1640px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
       <Reveal>
-        <div className="rounded-[32px] border border-white/65 bg-white/60 p-6 backdrop-blur-2xl sm:p-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/75 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+        <div className="rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-10">
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
             <Newspaper className="h-3.5 w-3.5" />
             {brand.name.toUpperCase()} NEWSROOM
           </span>
@@ -50,7 +50,7 @@ export function NewsroomClient() {
                     className={`min-h-[44px] rounded-full px-5 py-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
                       active
                         ? "bg-[#0E0E10] text-white"
-                        : "border border-white/65 bg-white/70 text-[#0E0E10] hover:bg-white"
+                        : "border border-zinc-300 bg-white text-[#0E0E10] hover:bg-zinc-100"
                     }`}
                   >
                     {tab}
@@ -67,7 +67,7 @@ export function NewsroomClient() {
           <Reveal key={item.id} delay={idx * 0.05}>
             <Link
               href={`/news/${item.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-[28px] border border-white/65 bg-white/60 backdrop-blur-2xl transition-all hover:bg-white/80 hover:shadow-lg"
+              className="group flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white transition-all hover:border-zinc-300 hover:shadow-lg"
             >
               <div
                 className="relative aspect-[16/10] w-full overflow-hidden"
@@ -103,7 +103,7 @@ export function NewsroomClient() {
               <div className="flex flex-1 flex-col justify-between p-6">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-white/85">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-zinc-200 bg-white">
                       <Image src={brandAsset("brand-mark.svg")} alt="" width={16} height={16} />
                     </span>
                     <span className="rounded-full bg-[#0E0E10] px-3 py-1 text-[11px] font-bold text-white">

@@ -30,11 +30,11 @@ export function CareersPageClient() {
       {/* Hero Banner */}
       <section
         aria-labelledby="careers-page-heading"
-        className="grid gap-8 rounded-[32px] border border-white/65 bg-white/60 p-6 backdrop-blur-2xl sm:p-10 lg:grid-cols-12 lg:items-center lg:p-12"
+        className="grid gap-8 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-10 lg:grid-cols-12 lg:items-center lg:p-12"
       >
         <div className="lg:col-span-7">
           <Reveal>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/75 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
               <Sparkles className="h-3.5 w-3.5" />
               CAREERS AT {brand.name.toUpperCase()} · {totalOpenings} OPEN ROLES
             </span>
@@ -53,7 +53,7 @@ export function CareersPageClient() {
 
         <div className="lg:col-span-5">
           <Reveal delay={0.1}>
-            <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[26px] border border-white/60 bg-white/40 shadow-md">
+            <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 shadow-sm">
               <Image
                 src={brandAsset("careers-team.jpg")}
                 alt={`${brand.name} formulation and operations team`}
@@ -97,16 +97,19 @@ export function CareersPageClient() {
                   setSelectedDept((prev) => (prev === tile.department ? "ALL" : tile.department))
                 }
                 aria-pressed={active}
-                className={`flex min-h-[210px] flex-col justify-between rounded-[28px] border p-6 text-left backdrop-blur-2xl transition-all ${
+                className={`flex min-h-[210px] flex-col justify-between rounded-3xl border p-6 text-left transition-all ${
                   active
-                    ? "border-[#0E0E10] bg-white/85 shadow-md"
-                    : "border-white/65 bg-white/60 hover:bg-white/75"
+                    ? "border-[#0E0E10] bg-white shadow-md"
+                    : "border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-sm"
                 }`}
               >
                 <div>
                   <span
-                    className="inline-flex rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white"
-                    style={{ backgroundColor: tile.accentHex }}
+                    className="inline-flex rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                    style={{
+                      backgroundColor: tile.accentHex,
+                      color: tile.accentHex === "#C7F059" ? "#0E0E10" : "#FFFFFF",
+                    }}
                   >
                     {tile.department}
                   </span>
@@ -153,7 +156,7 @@ export function CareersPageClient() {
                   className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
                     isSelected
                       ? "bg-[#0E0E10] text-white"
-                      : "border border-white/65 bg-white/60 text-[#0E0E10] hover:bg-white/85"
+                      : "border border-zinc-300 bg-white text-[#0E0E10] hover:bg-zinc-100"
                   }`}
                 >
                   {dept === "ALL" ? `All Teams (${jobOpenings.length})` : dept}
@@ -169,14 +172,14 @@ export function CareersPageClient() {
             return (
               <div
                 key={job.id}
-                className="overflow-hidden rounded-[26px] border border-white/65 bg-white/65 backdrop-blur-2xl transition-colors"
+                className="overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors"
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={`job-panel-${job.id}`}
                   onClick={() => setExpandedRoleId(isOpen ? "" : job.id)}
-                  className="flex min-h-[76px] w-full flex-wrap items-center justify-between gap-4 p-6 text-left hover:bg-white/40"
+                  className="flex min-h-[76px] w-full flex-wrap items-center justify-between gap-4 p-6 text-left hover:bg-[#FAFAFA]"
                 >
                   <div>
                     <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0E0E10]/65">
@@ -197,7 +200,7 @@ export function CareersPageClient() {
                     </div>
                   </div>
 
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#0E0E10]/15 bg-white/80 text-[#0E0E10]">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-[#F7F7F8] text-[#0E0E10]">
                     {isOpen ? (
                       <ChevronUp className="h-5 w-5" />
                     ) : (
@@ -209,7 +212,7 @@ export function CareersPageClient() {
                 {isOpen && (
                   <div
                     id={`job-panel-${job.id}`}
-                    className="border-t border-[#0E0E10]/10 bg-white/50 px-6 pb-6 pt-5"
+                    className="border-t border-zinc-200 bg-[#FAFAFA] px-6 pb-6 pt-5"
                   >
                     <p className="text-sm leading-relaxed text-[#0E0E10]/85">{job.summary}</p>
 

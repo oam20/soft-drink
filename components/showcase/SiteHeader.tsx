@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -23,6 +24,8 @@ import { cartApi, queryKeys } from "@/lib/api-client";
 import { useMotionTier } from "@/lib/use-motion-tier";
 
 export function SiteHeader() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const tier = useMotionTier();
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [activeSubLinkLabel, setActiveSubLinkLabel] = useState<string | null>(null);
@@ -115,9 +118,11 @@ export function SiteHeader() {
           className={`transition-all duration-300 ease-out ${
             isExpanded
               ? "rounded-b-[28px] bg-white shadow-[0_24px_60px_rgba(14,14,16,0.14)]"
-              : isScrolled
-                ? "rounded-b-[28px] border-b border-white/55 bg-white/65 shadow-[0_10px_34px_rgba(14,14,16,0.07)] backdrop-blur-2xl backdrop-saturate-150"
-                : "border-b border-transparent bg-transparent"
+              : !isHome
+                ? "border-b border-zinc-200/90 bg-white/95 shadow-[0_4px_20px_rgba(14,14,16,0.05)] backdrop-blur-md"
+                : isScrolled
+                  ? "rounded-b-[28px] border-b border-white/55 bg-white/65 shadow-[0_10px_34px_rgba(14,14,16,0.07)] backdrop-blur-2xl backdrop-saturate-150"
+                  : "border-b border-transparent bg-transparent"
           }`}
           onMouseLeave={handleScheduleClose}
         >
@@ -130,7 +135,11 @@ export function SiteHeader() {
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
                 aria-expanded={mobileOpen}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#0E0E10]/75 bg-white/30 text-[#0E0E10] backdrop-blur-xs lg:hidden"
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-full lg:hidden ${
+                  isHome
+                    ? "border border-[#0E0E10]/75 bg-white/30 text-[#0E0E10] backdrop-blur-xs"
+                    : "border border-zinc-300 bg-white text-[#0E0E10] hover:bg-zinc-50"
+                }`}
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -150,7 +159,13 @@ export function SiteHeader() {
                 />
               </Link>
 
-              <span className="hidden items-center gap-1.5 rounded-full border border-black/30 bg-white/25 px-4 py-1.5 text-sm font-bold text-[var(--brand-ink)] backdrop-blur-xs lg:inline-flex">
+              <span
+                className={`hidden items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold text-[var(--brand-ink)] lg:inline-flex ${
+                  isHome
+                    ? "border border-black/30 bg-white/25 backdrop-blur-xs"
+                    : "border border-zinc-300 bg-white"
+                }`}
+              >
                 <Globe className="h-4 w-4" />
                 <span>IN</span>
               </span>
@@ -221,7 +236,11 @@ export function SiteHeader() {
               <Link
                 href="/account"
                 aria-label="Account and Admin"
-                className="hidden h-12 w-12 items-center justify-center rounded-full border border-black/20 bg-white/75 text-[#0E0E10] backdrop-blur-md transition-colors hover:bg-white lg:inline-flex"
+                className={`hidden h-12 w-12 items-center justify-center rounded-full transition-colors lg:inline-flex ${
+                  isHome
+                    ? "border border-black/20 bg-white/75 text-[#0E0E10] backdrop-blur-md hover:bg-white"
+                    : "border border-zinc-300 bg-white text-[#0E0E10] hover:bg-zinc-50"
+                }`}
               >
                 <User className="h-4.5 w-4.5" />
               </Link>
@@ -231,7 +250,11 @@ export function SiteHeader() {
                 type="button"
                 onClick={openCart}
                 aria-label={`Open shopping bag (${totalQty} items)`}
-                className="relative hidden h-12 items-center gap-2 rounded-full border border-black/20 bg-white/75 px-5 text-base font-bold text-[var(--brand-ink)] backdrop-blur-md transition-colors hover:bg-white lg:inline-flex"
+                className={`relative hidden h-12 items-center gap-2 rounded-full px-5 text-base font-bold text-[var(--brand-ink)] transition-colors lg:inline-flex ${
+                  isHome
+                    ? "border border-black/20 bg-white/75 backdrop-blur-md hover:bg-white"
+                    : "border border-zinc-300 bg-white hover:bg-zinc-50"
+                }`}
               >
                 <ShoppingBag className="h-4.5 w-4.5" />
                 <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--brand-primary)] px-1.5 text-xs font-bold text-white">

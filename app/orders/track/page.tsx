@@ -39,8 +39,8 @@ export default function GuestOrderTrackPage() {
   return (
     <ShowcaseShell>
       <div className="mx-auto max-w-[820px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
-        <div className="rounded-[32px] border border-white/65 bg-white/70 p-6 shadow-sm backdrop-blur-2xl sm:p-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/80 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+        <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-10">
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-[#F7F7F8] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
             <PackageSearch className="h-3.5 w-3.5" />
             GUEST ORDER TRACKING
           </span>

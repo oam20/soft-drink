@@ -113,8 +113,8 @@ export default function LoginPage() {
   return (
     <ShowcaseShell>
       <div className="mx-auto flex max-w-[540px] flex-col px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
-        <div className="rounded-[32px] border border-white/65 bg-white/70 p-6 shadow-sm backdrop-blur-2xl sm:p-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#0E0E10]/15 bg-white/80 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+        <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-10">
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-[#F7F7F8] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
             <Lock className="h-3.5 w-3.5" />
             {brand.name} ACCOUNT
           </span>
@@ -190,7 +190,7 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="min-h-[48px] w-full rounded-2xl border border-[#0E0E10]/15 bg-white/85 pl-11 pr-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
+                    className="min-h-[48px] w-full rounded-2xl border border-zinc-300 bg-white pl-11 pr-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
                   />
                 </div>
               </div>
@@ -211,7 +211,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 10 characters"
-                    className="min-h-[48px] w-full rounded-2xl border border-[#0E0E10]/15 bg-white/85 pl-11 pr-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
+                    className="min-h-[48px] w-full rounded-2xl border border-zinc-300 bg-white pl-11 pr-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
                   />
                 </div>
               </div>
@@ -246,7 +246,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#0E0E10]/15 bg-white/85 px-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
+                  className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-zinc-300 bg-white px-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
                 />
               </div>
 
@@ -267,7 +267,7 @@ export default function LoginPage() {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                     placeholder="123456"
-                    className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#0E0E10]/15 bg-white/85 px-4 text-center text-lg font-bold tracking-[0.35em] text-[#0E0E10] outline-none focus:border-[#0E0E10]"
+                    className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-zinc-300 bg-white px-4 text-center text-lg font-bold tracking-[0.35em] text-[#0E0E10] outline-none focus:border-[#0E0E10]"
                   />
                 </div>
               )}
@@ -304,7 +304,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#0E0E10]/15 bg-white/85 px-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
+                  className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-zinc-300 bg-white px-4 text-sm text-[#0E0E10] outline-none focus:border-[#0E0E10]"
                 />
               </div>
 

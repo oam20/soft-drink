@@ -80,11 +80,11 @@ export default function AboutPage() {
         {/* Hero Story */}
         <section
           aria-labelledby="about-hero-heading"
-          className="grid gap-8 rounded-[32px] border border-white/65 bg-white/60 p-6 shadow-sm backdrop-blur-2xl sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:p-12"
+          className="grid gap-8 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-10 lg:p-12"
         >
           <div className="lg:col-span-7">
             <Reveal>
-              <span className="inline-flex items-center rounded-full border border-[#0E0E10]/15 bg-white/75 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
+              <span className="inline-flex items-center rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-[#0E0E10]">
                 OUR COMPANY · EST. MUMBAI
               </span>
               <h1
@@ -109,7 +109,7 @@ export default function AboutPage() {
                 </Link>
                 <Link
                   href="/careers"
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#0E0E10]/20 bg-white/75 px-7 py-3.5 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-white"
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-zinc-300 bg-white px-7 py-3.5 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-zinc-100"
                 >
                   <span>Meet Our Team</span>
                 </Link>
@@ -119,7 +119,7 @@ export default function AboutPage() {
 
           <div className="lg:col-span-5">
             <Reveal delay={0.1}>
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[28px] border border-white/60 bg-white/40 shadow-lg">
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-100 shadow-sm">
                 <Image
                   src={brandAsset("vision-lifestyle.jpg")}
                   alt={`${brand.name} botanical craft cans chilled on ice`}
@@ -154,7 +154,7 @@ export default function AboutPage() {
               const Icon = pillar.icon;
               return (
                 <Reveal key={pillar.title} delay={idx * 0.06}>
-                  <div className="flex h-full flex-col rounded-[28px] border border-white/65 bg-white/60 p-6 backdrop-blur-2xl">
+                  <div className="flex h-full flex-col rounded-3xl border border-zinc-200 bg-white p-6 transition-shadow hover:shadow-md">
                     <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0E0E10] text-white">
                       <Icon className="h-5 w-5" />
                     </span>
@@ -175,11 +175,11 @@ export default function AboutPage() {
         <section
           id="sustainability"
           aria-labelledby="sustainability-heading"
-          className="mt-16 scroll-mt-28 rounded-[32px] border border-white/65 bg-white/60 p-6 backdrop-blur-2xl sm:mt-20 sm:p-10 lg:p-12"
+          className="mt-16 scroll-mt-28 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-6 sm:mt-20 sm:p-10 lg:p-12"
         >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5">
-              <div className="relative aspect-square w-full overflow-hidden rounded-[26px] border border-white/60 bg-white/50">
+              <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100">
                 <Image
                   src={brandAsset("hero-citrus-shoot.jpg")}
                   alt="Citrus Spark cans and sustainable condensation botanical shoot"
@@ -210,7 +210,7 @@ export default function AboutPage() {
                 {SUSTAINABILITY_METRICS.map((metric) => (
                   <div
                     key={metric.label}
-                    className="rounded-2xl border border-white/70 bg-white/70 p-4"
+                    className="rounded-2xl border border-zinc-200 bg-white p-4"
                   >
                     <p className="text-3xl font-extrabold tracking-tight text-[#0E0E10]">
                       {metric.value}
@@ -231,7 +231,7 @@ export default function AboutPage() {
         {/* Regulatory & Quality Transparency */}
         <section
           aria-labelledby="compliance-heading"
-          className="mt-16 rounded-[32px] border border-white/65 bg-white/60 p-6 backdrop-blur-2xl sm:p-10"
+          className="mt-16 rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10"
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
@@ -271,7 +271,7 @@ export default function AboutPage() {
                   <Link
                     key={doc.slug}
                     href={`/legal/${doc.slug}`}
-                    className="inline-flex min-h-[44px] items-center rounded-full border border-[#0E0E10]/15 bg-white/80 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#0E0E10] transition-colors hover:bg-white"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#0E0E10] transition-colors hover:bg-zinc-100"
                   >
                     {doc.title}
                   </Link>

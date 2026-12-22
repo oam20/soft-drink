@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Globe, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
 import { brand } from "@/config/brand";
 import { siteConfig } from "@/config/site";
@@ -12,6 +15,8 @@ const socialIcons = {
 } as const;
 
 export function SiteFooter() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const [aboutCol, shopCol, helpCol, legalCol] = siteConfig.footerColumns;
   const displayCols = [
     {
@@ -32,8 +37,14 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="relative z-10 mt-12">
-      <div className="rounded-t-[36px] border-t border-white/80 bg-white/88 text-[#0E0E10] shadow-[0_-16px_50px_rgba(14,14,16,0.06)] backdrop-blur-2xl backdrop-saturate-150">
+    <footer className={isHome ? "relative z-10 mt-12" : "relative z-10 mt-16 border-t border-zinc-200 bg-white text-[#0E0E10]"}>
+      <div
+        className={
+          isHome
+            ? "rounded-t-[36px] border-t border-white/80 bg-white/88 text-[#0E0E10] shadow-[0_-16px_50px_rgba(14,14,16,0.06)] backdrop-blur-2xl backdrop-saturate-150"
+            : ""
+        }
+      >
         <div className="mx-auto max-w-[1640px] px-4 pb-10 pt-16 sm:px-6 lg:px-8 lg:pt-20">
           {/* Top Centered Brand Logo matching reference */}
           <div className="flex justify-center">
@@ -111,7 +122,7 @@ export function SiteFooter() {
               © {brand.legal.copyrightYear} {brand.legal.companyName}. All rights reserved.
             </p>
 
-            <span className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-zinc-300 bg-white/80 px-5 py-2 text-xs font-semibold text-[#0E0E10]">
+            <span className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-zinc-300 bg-[#FAFAFA] px-5 py-2 text-xs font-semibold text-[#0E0E10]">
               <Globe className="h-3.5 w-3.5" />
               <span>India | English</span>
             </span>
