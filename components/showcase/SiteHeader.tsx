@@ -26,7 +26,7 @@ import { ZukoHomeHeader } from "./zuko/ZukoHomeHeader";
 
 export function SiteHeader() {
   const pathname = usePathname();
-  if (pathname === "/") {
+  if (pathname === "/" || pathname === "/products") {
     return <ZukoHomeHeader />;
   }
   return <InnerSiteHeader />;

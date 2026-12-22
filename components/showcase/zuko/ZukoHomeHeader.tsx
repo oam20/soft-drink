@@ -2,20 +2,22 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 
 const ZUKO_NAV_LINKS = [
-  { label: "Home", href: "/", isCurrent: true },
-  { label: "Our Drinks", href: "/products", isCurrent: false },
-  { label: "Our Story", href: "/about", isCurrent: false },
-  { label: "Why Fiber", href: "/#why-fiber", isCurrent: false },
-  { label: "Contact", href: "/contact", isCurrent: false },
+  { label: "Home", href: "/" },
+  { label: "Our Drinks", href: "/products" },
+  { label: "Our Story", href: "/about" },
+  { label: "Why Fiber", href: "/#why-fiber" },
+  { label: "Contact", href: "/contact" },
 ] as const;
 
 export function ZukoHomeHeader() {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { openCart, openSearch } = useDemoStore();
   const cartQuery = useQuery({
@@ -32,6 +34,13 @@ export function ZukoHomeHeader() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  const isNavActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/products") return pathname === "/products" || pathname.startsWith("/products/");
+    if (href.startsWith("/#")) return false;
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <>
@@ -58,20 +67,23 @@ export function ZukoHomeHeader() {
 
           {/* Center: Primary Navigation */}
           <nav aria-label="Primary Navigation" className="hidden items-center gap-8 lg:flex">
-            {ZUKO_NAV_LINKS.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                aria-current={item.isCurrent ? "page" : undefined}
-                className={
-                  item.isCurrent
-                    ? "font-zuko-display text-[14px] font-bold leading-[18px] tracking-[0.6px] text-[#B93457] underline decoration-2 underline-offset-8"
-                    : "font-zuko-display text-[14px] font-bold leading-[18px] tracking-[0.6px] text-[#292723] transition-colors duration-150 hover:text-[#B93457]"
-                }
-              >
-                {item.label}
-              </Link>
-            ))}
+            {ZUKO_NAV_LINKS.map((item) => {
+              const active = isNavActive(item.href);
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={
+                    active
+                      ? "font-zuko-display text-[14px] font-bold leading-[18px] tracking-[0.6px] text-[#B93457] underline decoration-2 underline-offset-8"
+                      : "font-zuko-display text-[14px] font-bold leading-[18px] tracking-[0.6px] text-[#292723] transition-colors duration-150 hover:text-[#B93457]"
+                  }
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Right: Utility Icons & Shop Now CTA */}
@@ -106,7 +118,7 @@ export function ZukoHomeHeader() {
             </button>
 
             <Link
-              href="/products"
+              href={pathname === "/products" ? "/products#duo-pack" : "/products"}
               className="hidden items-center justify-center rounded-full bg-[#292723] px-6 py-2 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#292723] md:inline-flex"
             >
               Shop Now
@@ -133,21 +145,24 @@ export function ZukoHomeHeader() {
         {mobileMenuOpen && (
           <div className="border-t border-[#CBC6BD]/40 bg-[#FFF9EF] px-5 py-6 lg:hidden">
             <nav className="flex flex-col gap-4" aria-label="Mobile Navigation">
-              {ZUKO_NAV_LINKS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-current={item.isCurrent ? "page" : undefined}
-                  className={
-                    item.isCurrent
-                      ? "font-zuko-display text-[20px] font-bold leading-[26px] text-[#B93457]"
-                      : "font-zuko-display text-[20px] font-bold leading-[26px] text-[#292723]"
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {ZUKO_NAV_LINKS.map((item) => {
+                const active = isNavActive(item.href);
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={
+                      active
+                        ? "font-zuko-display text-[20px] font-bold leading-[26px] text-[#B93457]"
+                        : "font-zuko-display text-[20px] font-bold leading-[26px] text-[#292723]"
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
               <div className="flex items-center gap-3 pt-1 sm:hidden">
                 <button
                   type="button"
@@ -170,7 +185,7 @@ export function ZukoHomeHeader() {
                 </Link>
               </div>
               <Link
-                href="/products"
+                href={pathname === "/products" ? "/products#duo-pack" : "/products"}
                 onClick={() => setMobileMenuOpen(false)}
                 className="mt-2 inline-flex items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white"
               >

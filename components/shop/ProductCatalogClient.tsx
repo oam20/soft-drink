@@ -2,240 +2,248 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { motion } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, Plus, ShieldCheck } from "lucide-react";
-import { formatINR } from "@/config/showcase-data";
-import { productSkuMeta } from "@/config/phase2-data";
+import { ShoppingBag } from "lucide-react";
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
-import { useMotionTier } from "@/lib/use-motion-tier";
-
-type TabId = "all" | "citrus" | "cola" | "packs";
+import { resolveZukoSku } from "@/lib/zuko-catalog";
 
 export function ProductCatalogClient() {
-  const tier = useMotionTier();
-  const [activeTab, setActiveTab] = useState<TabId>("all");
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
   const openCart = useDemoStore((s) => s.openCart);
   const queryClient = useQueryClient();
   const liveProducts = useLiveCatalogProducts({ allowStaticFallback: false });
+
   const addMutation = useMutation({
     mutationFn: ({ sku, qty }: { sku: string; qty: number }) =>
       cartApi.addItem({ sku, qty }),
     onSuccess: (cart) => {
+      setCartNotice(null);
       queryClient.setQueryData(queryKeys.cart, cart);
       openCart();
     },
+    onError: () => {
+      setCartNotice("Could not add to bag right now. Please try again shortly.");
+    },
   });
 
-  const tabs: ReadonlyArray<{ id: TabId; label: string }> = [
-    { id: "all", label: `All Formats (${liveProducts.length})` },
-    { id: "citrus", label: "Citrus Spark" },
-    { id: "cola", label: "Botanical Cola" },
-    { id: "packs", label: "6-Packs & Cases" },
-  ];
-
-  const items =
-    activeTab === "all"
-      ? liveProducts
-      : liveProducts.filter((p) => p.category === activeTab);
-
   return (
-    <div className="mx-auto max-w-[1640px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8">
-      {/* Header */}
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#0E0E10]/65">
-          ONLINE STORE · INDIA (INR)
-        </p>
-        <h1 className="mt-3 font-semibold leading-[1.08] tracking-[-0.03em] text-[#0E0E10] text-[clamp(2.25rem,5vw,4.35rem)]">
-          Crafted Drinks &amp; Chill Packs
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-base font-medium text-[#0E0E10]/75 sm:text-lg">
-          Two signature sparkling lines across single slim cans, 600 ml glass reserve bottles, 6-pack chill cartons, and 24-can party cases. All prices are inclusive of GST.
-        </p>
-      </div>
-
-      {/* Category Filter Tabs */}
-      <div className="mt-10 flex flex-wrap justify-center gap-2">
-        {tabs.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative min-h-[44px] rounded-full px-6 py-2.5 text-sm font-bold transition-colors ${
-                active
-                  ? "text-white"
-                  : "border border-zinc-300 bg-white text-[#0E0E10] hover:bg-zinc-100"
-              }`}
+    <div className="bg-[#FFF9EF] font-zuko-body text-[#292723]">
+      {/* Page Hero */}
+      <section className="bg-[#FFF9EF] py-[72px] lg:py-24">
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-5 text-center lg:px-16">
+          <span className="rounded-full bg-[#EDE5D8] px-4 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723]">
+            OUR DRINKS
+          </span>
+          <h1 className="max-w-4xl font-zuko-display text-[32px] font-extrabold uppercase leading-[36px] tracking-[-0.6px] text-[#292723] text-balance lg:text-[72px] lg:leading-[76px] lg:tracking-[-1.8px]">
+            MEET YOUR ZUKO DUO.
+          </h1>
+          <p className="max-w-prose font-zuko-body text-[18px] leading-[28px] text-[#615E57] text-pretty">
+            Two vibrant flavours with added dietary fiber, bottled in tall transparent glass with
+            brushed gold caps. Choose your favourite or enjoy both.
+          </p>
+          {cartNotice && (
+            <p
+              role="status"
+              className="mt-2 rounded-full bg-[#EDE5D8] px-4 py-1.5 text-sm font-medium text-[#292723]"
             >
-              {active && (
-                <motion.span
-                  layoutId="catalogTabPill"
-                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                  className="absolute inset-0 rounded-full bg-[#0E0E10]"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Product Grid */}
-      <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((product) => {
-          const meta = productSkuMeta[product.id];
-          const isLowStock = product.stockCount > 0 && product.stockCount <= 10;
-          const isOut = !product.inStock || product.stockCount === 0;
-
-          return (
-            <motion.article
-              key={product.id}
-              layout={tier !== "none"}
-              whileHover={tier === "full" ? { y: -6 } : undefined}
-              className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 shadow-xs transition-all hover:border-zinc-300 hover:shadow-lg"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="rounded-full px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-                    style={{
-                      backgroundColor: product.themeBg,
-                      color: product.themeInk,
-                    }}
-                  >
-                    {product.badge}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${
-                      isOut
-                        ? "bg-red-100 text-red-700"
-                        : isLowStock
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-emerald-100 text-emerald-800"
-                    }`}
-                  >
-                    <Check className="h-3 w-3" />
-                    {isOut
-                      ? "Out of stock"
-                      : isLowStock
-                        ? `Low stock (${product.stockCount} left)`
-                        : "In stock"}
-                  </span>
-                </div>
-
-                <Link
-                  href={`/products/${product.slug}`}
-                  className="my-6 flex items-center justify-center rounded-2xl py-2"
-                >
-                  <div className="relative flex h-48 w-48 items-center justify-center rounded-full bg-[#F4F4F5] transition-transform duration-300 group-hover:scale-105">
-                    <Image
-                      src={product.image}
-                      alt={`${product.name} ${product.variantLabel}`}
-                      width={170}
-                      height={210}
-                      className="h-40 w-auto drop-shadow-lg transition-transform duration-300 group-hover:rotate-[8deg] group-hover:scale-110"
-                    />
-                  </div>
-                </Link>
-
-                <p className="text-xs font-bold uppercase tracking-wider text-[#0E0E10]/55">
-                  {product.line} · {product.variantLabel}
-                </p>
-                <Link href={`/products/${product.slug}`}>
-                  <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0E0E10] group-hover:text-[var(--brand-primary)]">
-                    {product.name}
-                  </h2>
-                </Link>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#0E0E10]/75">
-                  {product.description}
-                </p>
-              </div>
-
-              <div className="mt-6 border-t border-black/10 pt-5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-2xl font-black text-[#0E0E10]">
-                        {formatINR(product.pricePaise)}
-                      </span>
-                      {product.mrpPaise > product.pricePaise && (
-                        <span className="text-sm text-[#0E0E10]/45 line-through">
-                          MRP {formatINR(product.mrpPaise)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-[#0E0E10]/60">
-                      Inclusive of all taxes · SKU {meta?.sku}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    disabled={isOut}
-                    onClick={() => {
-                      if (product.sku) {
-                        addMutation.mutate({ sku: product.sku, qty: 1 });
-                      }
-                    }}
-                    className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0E0E10] px-5 text-sm font-bold text-white shadow-md transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>
-                      {addMutation.isPending ? "Adding..." : isOut ? "Sold Out" : product.sku ? "Add to Bag" : "Unavailable"}
-                    </span>
-                  </button>
-                  <Link
-                    href={`/products/${product.slug}`}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-1 rounded-full border border-zinc-300 bg-white px-4 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-zinc-100"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-            </motion.article>
-          );
-        })}
-      </div>
-
-      {/* Store Locator & Partnerships Banner */}
-      <div className="mt-14 flex flex-col items-center justify-between gap-6 rounded-3xl border border-zinc-200 bg-[#F7F7F8] p-8 sm:flex-row">
-        <div className="flex items-start gap-4">
-          <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0E0E10] text-white">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-[#0E0E10]">
-              Want Cold Cans Locally or Hosting an Event?
-            </h2>
-            <p className="mt-1 text-sm text-[#0E0E10]/75">
-              Find chilled { /* nearby */ }stockists near you with our interactive map, or reach our partnerships team for custom inquiries.
+              {cartNotice}
             </p>
+          )}
+        </div>
+      </section>
+
+      {/* Two Product Cards */}
+      <section className="bg-[#FFFDF8] py-[72px] lg:py-24">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-8 px-5 lg:grid-cols-2 lg:px-16">
+          {/* Lemon & Ginger */}
+          <article className="flex flex-col justify-between gap-6 rounded-[32px] bg-[#F4CE45] p-8 text-[#292723]">
+            <div className="flex flex-col gap-2">
+              <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-widest text-[#292723]">
+                01 — ZESTY &amp; BRIGHT
+              </span>
+              <h2 className="font-zuko-display text-[28px] font-extrabold uppercase leading-[32px] tracking-[-0.4px] text-[#292723] lg:text-[44px] lg:leading-[48px] lg:tracking-[-0.8px]">
+                ZUKO LEMON &amp; GINGER
+              </h2>
+              <p className="font-zuko-body text-[16px] leading-[24px] text-[#292723]">
+                A refreshing blend of lemon and ginger with a bright, zesty personality and added
+                dietary fiber.
+              </p>
+            </div>
+
+            <div className="flex justify-center py-4">
+              <Image
+                src="/images/zuko/our-drinks/image_1.png"
+                alt="ZUKO Lemon and Ginger bottle"
+                width={576}
+                height={768}
+                priority
+                className="aspect-[3/4] w-72 rounded-[24px] object-cover"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-[24px] bg-[#FFF9EF] p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
+                  Bottle Size
+                </span>
+                <span className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
+                  [Volume placeholder]
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
+                  Price
+                </span>
+                <span className="font-zuko-display text-[24px] font-bold leading-[30px] tracking-[-0.2px] text-[#292723] tabular-nums">
+                  [Price placeholder]
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={addMutation.isPending}
+              onClick={() =>
+                addMutation.mutate({
+                  sku: resolveZukoSku(liveProducts, "lemon"),
+                  qty: 1,
+                })
+              }
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
+            >
+              <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+              <span>ADD LEMON &amp; GINGER TO BAG</span>
+            </button>
+          </article>
+
+          {/* Cranberry */}
+          <article className="flex flex-col justify-between gap-6 rounded-[32px] bg-[#F6DDE5] p-8 text-[#292723]">
+            <div className="flex flex-col gap-2">
+              <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-widest text-[#292723]">
+                02 — BOLD &amp; FRUITY
+              </span>
+              <h2 className="font-zuko-display text-[28px] font-extrabold uppercase leading-[32px] tracking-[-0.4px] text-[#292723] lg:text-[44px] lg:leading-[48px] lg:tracking-[-0.8px]">
+                ZUKO CRANBERRY
+              </h2>
+              <p className="font-zuko-body text-[16px] leading-[24px] text-[#292723]">
+                A vibrant cranberry flavour for a deliciously fruity everyday refreshment with added
+                dietary fiber.
+              </p>
+            </div>
+
+            <div className="flex justify-center py-4">
+              <Image
+                src="/images/zuko/our-drinks/image_2.png"
+                alt="ZUKO Cranberry bottle"
+                width={576}
+                height={768}
+                priority
+                className="aspect-[3/4] w-72 rounded-[24px] object-cover"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-[24px] bg-[#FFF9EF] p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
+                  Bottle Size
+                </span>
+                <span className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
+                  [Volume placeholder]
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
+                  Price
+                </span>
+                <span className="font-zuko-display text-[24px] font-bold leading-[30px] tracking-[-0.2px] text-[#292723] tabular-nums">
+                  [Price placeholder]
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={addMutation.isPending}
+              onClick={() =>
+                addMutation.mutate({
+                  sku: resolveZukoSku(liveProducts, "cranberry"),
+                  qty: 1,
+                })
+              }
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B93457] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
+            >
+              <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+              <span>ADD CRANBERRY TO BAG</span>
+            </button>
+          </article>
+        </div>
+      </section>
+
+      {/* Duo Pack Feature */}
+      <section id="duo-pack" className="bg-[#FFF9EF] py-[72px] lg:py-24">
+        <div className="mx-auto max-w-7xl px-5 lg:px-16">
+          <div className="grid grid-cols-1 items-center gap-8 rounded-[32px] bg-[#EDE5D8] p-8 lg:grid-cols-12 lg:p-12">
+            <div className="lg:col-span-6">
+              <Image
+                src="/images/zuko/our-drinks/image_3.png"
+                alt="The ZUKO Duo Pack"
+                width={800}
+                height={600}
+                className="aspect-[4/3] w-full rounded-[32px] object-cover"
+              />
+            </div>
+
+            <div className="flex flex-col items-start gap-4 lg:col-span-6">
+              <span className="rounded-full bg-[#F4CE45] px-4 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723]">
+                THE ZUKO DUO PACK
+              </span>
+              <h2 className="font-zuko-display text-[30px] font-extrabold uppercase leading-[34px] tracking-[-0.5px] text-[#292723] lg:text-[56px] lg:leading-[60px] lg:tracking-[-1.2px]">
+                THE PERFECT PAIR.
+              </h2>
+              <p className="font-zuko-body text-[18px] leading-[28px] text-[#615E57]">
+                Why choose one when you can enjoy both? Stock your fridge with Lemon &amp; Ginger
+                and Cranberry together.
+              </p>
+
+              <div className="flex w-full flex-col gap-2 rounded-[24px] bg-[#FFF9EF] p-6">
+                <div className="flex items-center justify-between">
+                  <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
+                    Bundle Quantity
+                  </span>
+                  <span className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
+                    [Pack size placeholder]
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
+                    Price
+                  </span>
+                  <span className="font-zuko-display text-[24px] font-bold leading-[30px] tracking-[-0.2px] text-[#292723] tabular-nums">
+                    [Price placeholder]
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={addMutation.isPending}
+                onClick={() =>
+                  addMutation.mutate({
+                    sku: resolveZukoSku(liveProducts, "duo"),
+                    qty: 1,
+                  })
+                }
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60 sm:w-auto"
+              >
+                <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                <span>SHOP THE DUO</span>
+              </button>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            href="/stores"
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full bg-[#0E0E10] px-7 py-3 text-sm font-bold text-white shadow-md transition-transform hover:-translate-y-0.5"
-          >
-            <span>Find Near You</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/contact?topic=partnerships"
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full border border-zinc-300 bg-white px-6 py-3 text-sm font-bold text-[#0E0E10] transition-colors hover:bg-zinc-100"
-          >
-            <span>Partnerships</span>
-          </Link>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
+import { resolveZukoSku } from "@/lib/zuko-catalog";
 
 type FlavourKey = "lemon" | "cranberry";
 
@@ -104,44 +105,6 @@ export function ZukoHomePage() {
       setCartNotice("Could not add to bag right now. Please try again shortly.");
     },
   });
-
-  const resolveSku = (kind: "lemon" | "cranberry" | "duo"): string => {
-    if (kind === "lemon") {
-      return (
-        liveProducts.find(
-          (p) =>
-            p.slug.includes("lemon") ||
-            p.slug.includes("citrus") ||
-            p.name.toLowerCase().includes("lemon")
-        )?.sku ??
-        liveProducts[0]?.sku ??
-        "SOL-CIT-250-01"
-      );
-    }
-    if (kind === "cranberry") {
-      return (
-        liveProducts.find(
-          (p) =>
-            p.slug.includes("cranberry") ||
-            p.slug.includes("cola") ||
-            p.name.toLowerCase().includes("cranberry")
-        )?.sku ??
-        liveProducts[1]?.sku ??
-        "SOL-COL-250-01"
-      );
-    }
-    return (
-      liveProducts.find(
-        (p) =>
-          p.slug.includes("duo") ||
-          p.name.toLowerCase().includes("duo") ||
-          p.packQty > 1
-      )?.sku ??
-      liveProducts[2]?.sku ??
-      liveProducts[0]?.sku ??
-      "SOL-CIT-250-06"
-    );
-  };
 
   const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
@@ -301,7 +264,7 @@ export function ZukoHomePage() {
                 <button
                   type="button"
                   disabled={addMutation.isPending}
-                  onClick={() => addMutation.mutate(resolveSku("lemon"))}
+                  onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "lemon"))}
                   className="inline-flex items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-6 py-4 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723] transition-colors duration-150 hover:bg-[#292723] hover:text-white disabled:opacity-60"
                 >
                   + Quick Add
@@ -344,7 +307,7 @@ export function ZukoHomePage() {
                 <button
                   type="button"
                   disabled={addMutation.isPending}
-                  onClick={() => addMutation.mutate(resolveSku("cranberry"))}
+                  onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "cranberry"))}
                   className="inline-flex items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-6 py-4 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723] transition-colors duration-150 hover:border-[#B93457] hover:bg-[#B93457] hover:text-white disabled:opacity-60"
                 >
                   + Quick Add
@@ -804,7 +767,7 @@ export function ZukoHomePage() {
                 <button
                   type="button"
                   disabled={addMutation.isPending}
-                  onClick={() => addMutation.mutate(resolveSku("duo"))}
+                  onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "duo"))}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
                 >
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />

@@ -17,7 +17,7 @@ const socialIcons = {
 
 export function SiteFooter() {
   const pathname = usePathname();
-  if (pathname === "/") {
+  if (pathname === "/" || pathname === "/products") {
     return <ZukoHomeFooter />;
   }
   return <InnerSiteFooter />;
