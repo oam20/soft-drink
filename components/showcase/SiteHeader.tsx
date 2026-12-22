@@ -35,6 +35,9 @@ export function SiteHeader() {
   if (pathname === "/login") {
     return <ZukoAuthHeader badgeLabel="Secure Sign In" />;
   }
+  if (pathname === "/register") {
+    return <ZukoAuthHeader badgeLabel="Secure Sign Up" />;
+  }
   if (isZukoRoute(pathname)) {
     return <ZukoHomeHeader />;
   }

@@ -23,7 +23,7 @@ export function SiteFooter() {
   if (pathname === "/checkout") {
     return <ZukoCheckoutFooter />;
   }
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/register") {
     return <ZukoAuthFooter />;
   }
   if (isZukoRoute(pathname)) {
