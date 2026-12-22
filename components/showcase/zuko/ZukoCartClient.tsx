@@ -14,40 +14,9 @@ import {
   Truck,
 } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
-import { ApiCartLine, cartApi, queryKeys } from "@/lib/api-client";
+import { cartApi, queryKeys } from "@/lib/api-client";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
-import { resolveZukoSku } from "@/lib/zuko-catalog";
-
-function getCartItemVisual(item: ApiCartLine): {
-  badge: string;
-  badgeClass: string;
-  thumbBgClass: string;
-  fallbackImage: string;
-} {
-  const lower = `${item.product_name} ${item.sku}`.toLowerCase();
-  if (lower.includes("cranberry") || lower.includes("cola")) {
-    return {
-      badge: "Cranberry",
-      badgeClass: "bg-[#B93457] text-white",
-      thumbBgClass: "bg-[#F6DDE5]",
-      fallbackImage: "/images/zuko/cart/image_2.png",
-    };
-  }
-  if (lower.includes("duo") || lower.includes("pack") || lower.includes("case")) {
-    return {
-      badge: "Both Flavours",
-      badgeClass: "bg-[#292723] text-white",
-      thumbBgClass: "bg-[#EDE5D8]",
-      fallbackImage: "/images/zuko/cart/image_3.png",
-    };
-  }
-  return {
-    badge: "Lemon & Ginger",
-    badgeClass: "bg-[#F4CE45] text-[#292723]",
-    thumbBgClass: "bg-[#F4CE45]/35",
-    fallbackImage: "/images/zuko/cart/image_1.png",
-  };
-}
+import { getZukoCartItemVisual, resolveZukoSku } from "@/lib/zuko-catalog";
 
 export function ZukoCartClient() {
   const [promoCode, setPromoCode] = useState("");
@@ -142,7 +111,7 @@ export function ZukoCartClient() {
             {items.length > 0 ? (
               <section aria-label="Items in your bag" className="flex flex-col gap-4">
                 {items.map((item) => {
-                  const visual = getCartItemVisual(item);
+                  const visual = getZukoCartItemVisual(item);
                   return (
                     <article
                       key={item.id}

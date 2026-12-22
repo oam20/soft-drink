@@ -19,7 +19,7 @@ const ZUKO_NAV_LINKS = [
 export function ZukoHomeHeader() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { openSearch } = useDemoStore();
+  const { isCartOpen, openCart, openSearch } = useDemoStore();
   const cartQuery = useQuery({
     queryKey: queryKeys.cart,
     queryFn: cartApi.get,
@@ -105,12 +105,13 @@ export function ZukoHomeHeader() {
               <User className="h-5 w-5" aria-hidden="true" />
             </Link>
 
-            <Link
-              href="/cart"
-              aria-current={pathname === "/cart" ? "page" : undefined}
-              aria-label={`Shopping bag (${totalQty} items)`}
+            <button
+              type="button"
+              onClick={openCart}
+              aria-expanded={isCartOpen}
+              aria-label={`Open shopping bag (${totalQty} items)`}
               className={`relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#292723] ${
-                pathname === "/cart"
+                isCartOpen || pathname === "/cart"
                   ? "bg-[#F4CE45] text-[#292723]"
                   : "bg-[#EDE5D8] text-[#292723] hover:bg-[#F4CE45]"
               }`}
@@ -119,7 +120,7 @@ export function ZukoHomeHeader() {
               <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#B93457] font-zuko-display text-[12px] font-bold leading-[14px] text-white tabular-nums">
                 {totalQty}
               </span>
-            </Link>
+            </button>
 
             <Link
               href={pathname === "/products" ? "/products#duo-pack" : "/products"}

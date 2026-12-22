@@ -1,8 +1,43 @@
+import type { ApiCartLine } from "./api-client";
 import { ShowcaseProduct } from "@/config/showcase-data";
 
 export type ZukoFlavourKind = "lemon" | "cranberry" | "duo";
 
-const ZUKO_ROUTE_PREFIXES = ["/", "/products", "/about", "/why-fiber", "/contact", "/cart"] as const;
+const ZUKO_ROUTE_PREFIXES = ["/", "/products", "/about", "/why-fiber", "/contact", "/cart", "/checkout"] as const;
+
+export interface ZukoCartItemVisual {
+  badge: string;
+  badgeClass: string;
+  thumbBgClass: string;
+  fallbackImage: string;
+}
+
+/** Maps a cart line item to its matching ZUKO flavour badge, tint, and image fallback. */
+export function getZukoCartItemVisual(item: ApiCartLine): ZukoCartItemVisual {
+  const lower = `${item.product_name} ${item.sku}`.toLowerCase();
+  if (lower.includes("cranberry") || lower.includes("cola")) {
+    return {
+      badge: "Cranberry",
+      badgeClass: "bg-[#B93457] text-white",
+      thumbBgClass: "bg-[#F6DDE5]",
+      fallbackImage: "/images/zuko/cart/image_2.png",
+    };
+  }
+  if (lower.includes("duo") || lower.includes("pack") || lower.includes("case")) {
+    return {
+      badge: "Both Flavours",
+      badgeClass: "bg-[#292723] text-white",
+      thumbBgClass: "bg-[#EDE5D8]",
+      fallbackImage: "/images/zuko/cart/image_3.png",
+    };
+  }
+  return {
+    badge: "Lemon & Ginger",
+    badgeClass: "bg-[#F4CE45] text-[#292723]",
+    thumbBgClass: "bg-[#F4CE45]/35",
+    fallbackImage: "/images/zuko/cart/image_1.png",
+  };
+}
 
 /** Returns true for routes redesigned with the ZUKO Stitch theme. */
 export function isZukoRoute(pathname: string | null): boolean {

@@ -1,17 +1,22 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Minus, Plus, ShoppingBag, Trash2, X, ArrowRight } from "lucide-react";
-import { brandAsset } from "@/config/brand";
+import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
 import { ApiCartLine, cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
+import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
+import { getZukoCartItemVisual, resolveZukoSku } from "@/lib/zuko-catalog";
 
 export function CartDrawer() {
   const { isCartOpen, closeCart } = useDemoStore();
+  const [drawerNotice, setDrawerNotice] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const liveProducts = useLiveCatalogProducts();
+
   const cartQuery = useQuery({
     queryKey: queryKeys.cart,
     queryFn: cartApi.get,
@@ -22,223 +27,268 @@ export function CartDrawer() {
   const updateMutation = useMutation({
     mutationFn: ({ itemId, qty }: { itemId: string; qty: number }) =>
       qty <= 0 ? cartApi.removeItem(itemId) : cartApi.updateQty(itemId, qty),
-    onSuccess: (cart) => queryClient.setQueryData(queryKeys.cart, cart),
+    onSuccess: (cart) => {
+      setDrawerNotice(null);
+      queryClient.setQueryData(queryKeys.cart, cart);
+    },
+    onError: () => {
+      setDrawerNotice("Unable to update bag item right now.");
+    },
   });
+
+  const addMutation = useMutation({
+    mutationFn: (sku: string) => cartApi.addItem({ sku, qty: 1 }),
+    onSuccess: (cart) => {
+      setDrawerNotice(null);
+      queryClient.setQueryData(queryKeys.cart, cart);
+    },
+    onError: () => {
+      setDrawerNotice("Could not add to bag right now.");
+    },
+  });
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeCart();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isCartOpen, closeCart]);
 
   if (!isCartOpen) return null;
 
-  const serverCart = cartQuery.data;
-  const items = serverCart?.items ?? [];
-  const subtotalPaise = serverCart?.summary.subtotal_paise ?? 0;
-  const freeShippingRemainingPaise = serverCart?.summary.free_shipping_remaining_paise ?? 0;
-  const effectiveThresholdPaise = subtotalPaise + freeShippingRemainingPaise;
-  const shippingPaise = serverCart?.summary.shipping_paise ?? 0;
-  const totalPaise = serverCart?.summary.total_paise ?? 0;
-  const freeShippingProgressPct = Math.min(
-    100,
-    Math.round((subtotalPaise / Math.max(1, effectiveThresholdPaise)) * 100)
-  );
+  const items = cartQuery.data?.items ?? [];
+  const totalCount = items.reduce((sum, item) => sum + item.qty, 0);
+  const subtotalPaise = cartQuery.data?.summary.subtotal_paise ?? 0;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Shopping bag preview"
-      className="fixed inset-0 z-[70] flex justify-end bg-black/45 backdrop-blur-xs"
+      aria-label="Your ZUKO Bag"
+      className="fixed inset-0 z-[70] flex justify-end bg-[#292723]/55 backdrop-blur-xs"
       onClick={closeCart}
     >
-      <div
-        className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+      <aside
+        aria-label="Your ZUKO Bag"
         onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-full max-w-md flex-col justify-between border-l border-[#CBC6BD]/40 bg-[#FFF9EF] font-zuko-body text-[#292723]"
       >
-        <div className="flex items-center justify-between border-b border-[var(--brand-border)] px-5 py-4">
+        {/* Drawer Header */}
+        <div className="flex items-center justify-between gap-4 border-b border-[#CBC6BD]/40 bg-[#FFFDF8] px-8 py-6">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-[var(--brand-primary)]" />
-            <h2 className="text-lg font-black text-[var(--brand-ink)]">
-              Your Bag
+            <h2 className="font-zuko-display text-[24px] font-bold uppercase leading-[30px] tracking-[-0.2px] text-[#292723]">
+              YOUR BAG
             </h2>
+            <span className="rounded-full bg-[#F4CE45] px-2.5 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[14px] tracking-[0.8px] text-[#292723] tabular-nums">
+              {totalCount} {totalCount === 1 ? "Item" : "Items"}
+            </span>
           </div>
+
           <button
             type="button"
             onClick={closeCart}
-            aria-label="Close bag"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-zinc-100"
+            aria-label="Close your bag"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EDE5D8] text-[#292723] transition-colors duration-150 hover:bg-[#F4CE45]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Free shipping progress — shown only when bag has items */}
-        {items.length > 0 && (
-          <div className="border-b border-zinc-100 bg-[var(--brand-surface-alt)] px-5 py-3 text-xs font-medium text-[var(--brand-ink)]">
-            <div className="flex items-center justify-between gap-2">
-              {freeShippingRemainingPaise === 0 ? (
-                <span>Unlocked complimentary India-wide delivery!</span>
-              ) : (
-                <span>
-                  Add{" "}
-                  <strong>{formatINR(freeShippingRemainingPaise)}</strong>{" "}
-                  more for free delivery.
-                </span>
-              )}
-              <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--brand-ink-muted)]">
-                {formatINR(Math.min(subtotalPaise, effectiveThresholdPaise))} /{" "}
-                {formatINR(effectiveThresholdPaise)}
-              </span>
-            </div>
-            <div
-              aria-hidden="true"
-              className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200"
+        {/* Drawer Body */}
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-8 py-6">
+          {drawerNotice && (
+            <p
+              role="status"
+              className="rounded-[24px] bg-[#F6DDE5] px-4 py-2 text-sm font-medium text-[#292723]"
             >
-              <div
-                className="h-full rounded-full bg-[var(--brand-primary)] transition-all duration-300"
-                style={{ width: `${freeShippingProgressPct}%` }}
-              />
-            </div>
-          </div>
-        )}
+              {drawerNotice}
+            </p>
+          )}
 
-        <div className="flex-1 overflow-y-auto p-5">
-          {items.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-center">
-              <ShoppingBag className="h-10 w-10 text-zinc-300" />
-              <p className="mt-3 text-base font-bold text-[var(--brand-ink)]">
-                Your bag is empty
-              </p>
-              <p className="mt-1 max-w-xs text-sm text-[var(--brand-ink-muted)]">
-                Add Citrus Spark or Botanical Cola from our collection to start your order.
+          {items.length > 0 ? (
+            <div className="flex flex-col gap-4">
+              {items.map((item: ApiCartLine) => {
+                const visual = getZukoCartItemVisual(item);
+                return (
+                  <article
+                    key={item.id}
+                    className="flex items-start gap-4 rounded-[32px] bg-[#FFFDF8] p-4"
+                  >
+                    <div className={`w-16 shrink-0 rounded-[24px] p-1 ${visual.thumbBgClass}`}>
+                      <Image
+                        src={item.image_url || visual.fallbackImage}
+                        alt={item.product_name}
+                        width={96}
+                        height={128}
+                        className="aspect-[3/4] w-full rounded-[8px] object-cover"
+                      />
+                    </div>
+
+                    <div className="flex flex-1 flex-col gap-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[14px] tracking-[0.8px] ${visual.badgeClass}`}
+                        >
+                          {visual.badge}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={updateMutation.isPending}
+                          onClick={() => updateMutation.mutate({ itemId: item.id, qty: 0 })}
+                          aria-label={`Remove ${item.product_name}`}
+                          className="text-[#615E57] transition-colors duration-150 hover:text-[#BA1A1A] disabled:opacity-50"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <h3 className="font-zuko-display text-[16px] font-bold uppercase leading-[22px] text-[#292723]">
+                        {item.product_name}
+                      </h3>
+                      <p className="font-zuko-body text-[14px] leading-[20px] text-[#615E57]">
+                        {item.variant_label}
+                      </p>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[#EDE5D8] p-1">
+                          <button
+                            type="button"
+                            disabled={updateMutation.isPending}
+                            onClick={() =>
+                              updateMutation.mutate({ itemId: item.id, qty: item.qty - 1 })
+                            }
+                            aria-label={`Decrease quantity of ${item.product_name}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors hover:bg-[#F4CE45] disabled:opacity-50"
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <span className="w-6 text-center font-zuko-display text-[12px] font-bold leading-[16px] text-[#292723] tabular-nums">
+                            {item.qty}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={updateMutation.isPending}
+                            onClick={() =>
+                              updateMutation.mutate({ itemId: item.id, qty: item.qty + 1 })
+                            }
+                            aria-label={`Increase quantity of ${item.product_name}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors hover:bg-[#F4CE45] disabled:opacity-50"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                        <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723] tabular-nums">
+                          {formatINR(item.line_total_paise)}
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-4 rounded-[32px] bg-[#FFFDF8] p-6 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F4CE45]/40 text-[#292723]">
+                <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h3 className="font-zuko-display text-[24px] font-bold uppercase leading-[30px] text-[#292723]">
+                YOUR BAG IS EMPTY
+              </h3>
+              <p className="font-zuko-body text-[14px] leading-[20px] text-[#615E57]">
+                Add a bottle of ZUKO Lemon &amp; Ginger, Cranberry, or The Duo Pack to get started.
               </p>
               <Link
                 href="/products"
                 onClick={closeCart}
-                className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--brand-ink)] px-6 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-zinc-800"
+                className="w-full rounded-full bg-[#292723] px-6 py-2.5 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-white"
               >
-                Explore Drinks
+                Explore Our Drinks
               </Link>
             </div>
-          ) : (
-            <ul className="space-y-4">
-              {items.map((item: ApiCartLine) => (
-                <li
-                  key={item.id}
-                  className="flex gap-3.5 rounded-2xl border border-[var(--brand-border)] p-3"
-                >
-                  <div
-                    className="flex h-20 w-16 shrink-0 items-center justify-center rounded-xl p-1"
-                    style={{ backgroundColor: "#121216" }}
-                  >
-                    <Image
-                      src={item.image_url || brandAsset("can-citrus.svg")}
-                      alt={item.product_name}
-                      width={56}
-                      height={72}
-                      className="h-16 w-auto"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-extrabold text-[var(--brand-ink)]">
-                          {item.product_name}
-                        </p>
-                        <p className="text-xs text-[var(--brand-ink-muted)]">
-                          {item.variant_label}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => updateMutation.mutate({ itemId: item.id, qty: 0 })}
-                        aria-label={`Remove ${item.product_name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="inline-flex items-center rounded-full border border-[var(--brand-border)]">
-                        <button
-                          type="button"
-                          onClick={() => updateMutation.mutate({ itemId: item.id, qty: item.qty - 1 })}
-                          aria-label="Decrease quantity"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-l-full hover:bg-zinc-100"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="w-8 text-center text-xs font-bold tabular-nums">
-                          {item.qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateMutation.mutate({ itemId: item.id, qty: item.qty + 1 })}
-                          aria-label="Increase quantity"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-r-full hover:bg-zinc-100"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-
-                      <span className="text-sm font-black text-[var(--brand-ink)]">
-                        {formatINR(item.line_total_paise)}
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
           )}
+
+          {/* Quick Add-On Strip */}
+          <div className="flex flex-col gap-2 border-t border-[#CBC6BD]/40 pt-4">
+            <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#615E57]">
+              ADD ANOTHER SIP
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-between gap-1 rounded-[24px] bg-[#F4CE45]/35 p-2.5">
+                <span className="font-zuko-display text-[12px] font-bold uppercase leading-[14px] tracking-[0.5px] text-[#292723]">
+                  Lemon &amp; Ginger
+                </span>
+                <button
+                  type="button"
+                  disabled={addMutation.isPending}
+                  onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "lemon"))}
+                  className="shrink-0 rounded-full bg-[#292723] px-2.5 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[14px] text-white disabled:opacity-60"
+                >
+                  + Add
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-1 rounded-[24px] bg-[#F6DDE5] p-2.5">
+                <span className="font-zuko-display text-[12px] font-bold uppercase leading-[14px] tracking-[0.5px] text-[#292723]">
+                  Cranberry
+                </span>
+                <button
+                  type="button"
+                  disabled={addMutation.isPending}
+                  onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "cranberry"))}
+                  className="shrink-0 rounded-full bg-[#B93457] px-2.5 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[14px] text-white disabled:opacity-60"
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {items.length > 0 && (
-          <div className="border-t border-[var(--brand-border)] bg-white p-5">
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between text-[var(--brand-ink-muted)]">
-                <dt>Subtotal (incl. GST)</dt>
-                <dd className="font-semibold text-[var(--brand-ink)]">
-                  {formatINR(subtotalPaise)}
-                </dd>
-              </div>
-              <div className="flex justify-between text-[var(--brand-ink-muted)]">
-                <dt>
-                  Estimated Delivery{" "}
-                  <span className="text-[11px] font-normal">
-                    (Free over {formatINR(effectiveThresholdPaise)})
-                  </span>
-                </dt>
-                <dd className="font-semibold text-[var(--brand-ink)]">
-                  {shippingPaise === 0 ? "FREE" : formatINR(shippingPaise)}
-                </dd>
-              </div>
-              <div className="flex justify-between border-t border-zinc-100 pt-2 text-base font-black text-[var(--brand-ink)]">
-                <dt>Total</dt>
-                <dd>{formatINR(totalPaise)}</dd>
-              </div>
-            </dl>
-
-            <p className="mt-3 rounded-xl bg-zinc-50 px-3 py-2 text-[11px] text-[var(--brand-ink-muted)]">
-              Final totals, pincode serviceability, and GST breakup are confirmed on the server at checkout.
+        {/* Drawer Footer */}
+        <div className="flex flex-col gap-4 border-t border-[#CBC6BD]/40 bg-[#FFFDF8] px-8 py-6">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
+                Subtotal ({totalCount} {totalCount === 1 ? "item" : "items"})
+              </span>
+              <span className="font-zuko-display text-[24px] font-bold leading-[30px] text-[#292723] tabular-nums">
+                {formatINR(subtotalPaise)}
+              </span>
+            </div>
+            <p className="font-zuko-body text-[14px] leading-[20px] text-[#615E57]">
+              Shipping &amp; taxes calculated at checkout.
             </p>
+          </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <Link
-                href="/cart"
-                onClick={closeCart}
-                className="flex min-h-[48px] items-center justify-center rounded-full border border-zinc-200 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] hover:bg-zinc-50"
-              >
-                View Full Bag
-              </Link>
+          <div className="flex flex-col gap-2">
+            {items.length > 0 ? (
               <Link
                 href="/checkout"
                 onClick={closeCart}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[var(--brand-ink)] text-sm font-bold text-white transition-colors hover:bg-zinc-800"
+                className="w-full rounded-full bg-[#292723] px-8 py-4 text-center font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
               >
-                <span>Checkout</span>
-                <ArrowRight className="h-4 w-4" />
+                Proceed to Checkout
               </Link>
-            </div>
+            ) : (
+              <Link
+                href="/products"
+                onClick={closeCart}
+                className="w-full rounded-full bg-[#292723] px-8 py-4 text-center font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
+              >
+                Shop Launch Flavours
+              </Link>
+            )}
+            <Link
+              href="/cart"
+              onClick={closeCart}
+              className="w-full rounded-full border-2 border-[#292723] px-6 py-2 text-center font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723] transition-colors duration-150 hover:bg-[#292723] hover:text-white"
+            >
+              View Full Bag
+            </Link>
           </div>
-        )}
-      </div>
+        </div>
+      </aside>
     </div>
   );
 }
