@@ -3,7 +3,16 @@ import { ShowcaseProduct } from "@/config/showcase-data";
 
 export type ZukoFlavourKind = "lemon" | "cranberry" | "duo";
 
-const ZUKO_ROUTE_PREFIXES = ["/", "/products", "/about", "/why-fiber", "/contact", "/cart", "/checkout"] as const;
+const ZUKO_ROUTE_PREFIXES = [
+  "/",
+  "/products",
+  "/about",
+  "/why-fiber",
+  "/contact",
+  "/cart",
+  "/checkout",
+  "/orders",
+] as const;
 
 export interface ZukoCartItemVisual {
   badge: string;
@@ -12,8 +21,10 @@ export interface ZukoCartItemVisual {
   fallbackImage: string;
 }
 
-/** Maps a cart line item to its matching ZUKO flavour badge, tint, and image fallback. */
-export function getZukoCartItemVisual(item: ApiCartLine): ZukoCartItemVisual {
+/** Maps a cart or order line item to its matching ZUKO flavour badge, tint, and image fallback. */
+export function getZukoCartItemVisual(
+  item: Pick<ApiCartLine, "product_name" | "sku">
+): ZukoCartItemVisual {
   const lower = `${item.product_name} ${item.sku}`.toLowerCase();
   if (lower.includes("cranberry") || lower.includes("cola")) {
     return {
@@ -43,7 +54,9 @@ export function getZukoCartItemVisual(item: ApiCartLine): ZukoCartItemVisual {
 export function isZukoRoute(pathname: string | null): boolean {
   if (!pathname) return false;
   return ZUKO_ROUTE_PREFIXES.some((prefix) =>
-    prefix === "/" ? pathname === "/" : pathname === prefix
+    prefix === "/"
+      ? pathname === "/"
+      : pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
 
