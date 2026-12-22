@@ -2,6 +2,16 @@ import { ShowcaseProduct } from "@/config/showcase-data";
 
 export type ZukoFlavourKind = "lemon" | "cranberry" | "duo";
 
+const ZUKO_ROUTE_PREFIXES = ["/", "/products", "/about"] as const;
+
+/** Returns true for routes redesigned with the ZUKO Stitch theme. */
+export function isZukoRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return ZUKO_ROUTE_PREFIXES.some((prefix) =>
+    prefix === "/" ? pathname === "/" : pathname === prefix
+  );
+}
+
 /**
  * Matches a live backend catalog product for ZUKO Lemon & Ginger, Cranberry,
  * or the Duo Pack while falling back cleanly to the active catalog SKUs.

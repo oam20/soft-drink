@@ -2,6 +2,7 @@
 
 import { type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { isZukoRoute } from "@/lib/zuko-catalog";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { SearchModal } from "./SearchModal";
@@ -10,7 +11,7 @@ import { ProductQuickViewModal } from "./ProductQuickViewModal";
 
 export function ShowcaseShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isZukoPage = pathname === "/" || pathname === "/products";
+  const isZukoPage = isZukoRoute(pathname);
 
   return (
     <div

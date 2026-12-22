@@ -22,11 +22,12 @@ import { NavItem, siteConfig } from "@/config/site";
 import { useDemoStore } from "@/lib/demo-store";
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useMotionTier } from "@/lib/use-motion-tier";
+import { isZukoRoute } from "@/lib/zuko-catalog";
 import { ZukoHomeHeader } from "./zuko/ZukoHomeHeader";
 
 export function SiteHeader() {
   const pathname = usePathname();
-  if (pathname === "/" || pathname === "/products") {
+  if (isZukoRoute(pathname)) {
     return <ZukoHomeHeader />;
   }
   return <InnerSiteHeader />;
