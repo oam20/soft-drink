@@ -84,7 +84,7 @@ export function ZukoHomeFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/#why-fiber" className="hover:text-[#F4CE45]">
+                <Link href="/why-fiber" className="hover:text-[#F4CE45]">
                   Why Fiber
                 </Link>
               </li>
@@ -103,7 +103,7 @@ export function ZukoHomeFooter() {
             </h3>
             <ul className="flex flex-col gap-1 font-zuko-body text-[14px] leading-[20px] text-white">
               <li>
-                <Link href="/#faq" className="hover:text-[#F4CE45]">
+                <Link href="/why-fiber#faq" className="hover:text-[#F4CE45]">
                   FAQs
                 </Link>
               </li>

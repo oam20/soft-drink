@@ -12,7 +12,7 @@ const ZUKO_NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Our Drinks", href: "/products" },
   { label: "Our Story", href: "/about" },
-  { label: "Why Fiber", href: "/#why-fiber" },
+  { label: "Why Fiber", href: "/why-fiber" },
   { label: "Contact", href: "/contact" },
 ] as const;
 
