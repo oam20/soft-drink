@@ -10,6 +10,8 @@ export function apiProductToShowcaseFallback(apiProd: ApiProduct): ShowcaseProdu
   const isPack = (firstVariant?.pack_qty ?? 1) > 1;
   return {
     id: firstVariant?.id ?? apiProd.id,
+    variantId: firstVariant?.id,
+    sku: firstVariant?.sku,
     slug: apiProd.slug,
     name: apiProd.name,
     line: isCola ? "Botanical Cola" : "Citrus Spark",
@@ -78,6 +80,8 @@ export function mergeApiProductsWithShowcase(
 
     return {
       ...sp,
+      variantId: variant?.id ?? sp.variantId,
+      sku: variant?.sku ?? sp.sku ?? productSkuMeta[sp.id]?.sku,
       name: variant && prodMatch.variants.length === 1 ? prodMatch.name : sp.name,
       tagline: prodMatch.tagline || sp.tagline,
       description: prodMatch.description || sp.description,

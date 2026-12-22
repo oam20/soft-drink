@@ -24,9 +24,7 @@ import {
   checkoutApi,
   queryKeys,
 } from "@/lib/api-client";
-import { productSkuMeta } from "@/config/phase2-data";
 import { formatINR } from "@/config/showcase-data";
-import { useDemoStore } from "@/lib/demo-store";
 
 declare global {
   interface Window {
@@ -37,10 +35,6 @@ declare global {
 export default function CheckoutPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const demoItems = useDemoStore((s) => s.items);
-  const clearLocalCart = useDemoStore((s) => s.clearCart);
-
-  const [syncedDemo, setSyncedDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingCheckout, setPendingCheckout] =
     useState<ApiCheckoutResponse | null>(null);
@@ -88,27 +82,6 @@ export default function CheckoutPage() {
     }
   }, [meQuery.data]);
 
-  // Ensure items added in client preview sync into server cart cleanly once
-  useEffect(() => {
-    if (
-      !syncedDemo &&
-      cartQuery.data &&
-      cartQuery.data.items.length === 0 &&
-      demoItems.length > 0
-    ) {
-      setSyncedDemo(true);
-      void (async () => {
-        for (const item of demoItems) {
-          const sku = productSkuMeta[item.product.id]?.sku;
-          if (sku) {
-            await cartApi.addItem({ sku, qty: item.qty }).catch(() => undefined);
-          }
-        }
-        await queryClient.invalidateQueries({ queryKey: queryKeys.cart });
-      })();
-    }
-  }, [cartQuery.data, demoItems, syncedDemo, queryClient]);
-
   const applySavedAddress = (addr: ApiAddress) => {
     setFullName(addr.full_name);
     setPhone(addr.phone);
@@ -147,9 +120,8 @@ export default function CheckoutPage() {
   };
 
   const checkoutMutation = useMutation({
-    mutationFn: () =>
-      checkoutApi.createOrder(
-        {
+    mutationFn: async () => {
+      const payload = {
           contact: { email, phone },
           shipping_address: {
             label: "Delivery",
@@ -164,10 +136,13 @@ export default function CheckoutPage() {
             is_default: false,
           },
           customer_note: customerNote || undefined,
-          expected_total_paise: cartQuery.data?.summary.total_paise,
-        },
+      };
+      const quote = await checkoutApi.getQuote(payload);
+      return checkoutApi.createOrder(
+        { ...payload, expected_total_paise: quote.total_paise },
         idempotencyKey,
-      ),
+      );
+    },
     onSuccess: (res) => {
       setError(null);
       setPendingCheckout(res);
@@ -189,7 +164,7 @@ export default function CheckoutPage() {
             razorpay_signature: string;
           }) => {
             await checkoutApi.verifyPayment(payRes);
-            clearLocalCart();
+            await queryClient.invalidateQueries({ queryKey: queryKeys.cart });
             router.push(
               `/orders/${res.order_no}?contact=${encodeURIComponent(phone || email)}`,
             );
@@ -210,7 +185,7 @@ export default function CheckoutPage() {
   const simulateMutation = useMutation({
     mutationFn: checkoutApi.simulateTestPayment,
     onSuccess: (order) => {
-      clearLocalCart();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
       router.push(
         `/orders/${order.order_no}?contact=${encodeURIComponent(order.contact_phone || order.contact_email)}`,

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ChevronDown,
@@ -18,6 +19,7 @@ import {
 import { brand } from "@/config/brand";
 import { NavItem, siteConfig } from "@/config/site";
 import { useDemoStore } from "@/lib/demo-store";
+import { cartApi, queryKeys } from "@/lib/api-client";
 import { useMotionTier } from "@/lib/use-motion-tier";
 
 export function SiteHeader() {
@@ -29,8 +31,13 @@ export function SiteHeader() {
   const [isScrolled, setIsScrolled] = useState(false);
   const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { items, openCart, openSearch } = useDemoStore();
-  const totalQty = items.reduce((sum, item) => sum + item.qty, 0);
+  const { openCart, openSearch } = useDemoStore();
+  const cartQuery = useQuery({
+    queryKey: queryKeys.cart,
+    queryFn: cartApi.get,
+    retry: false,
+  });
+  const totalQty = cartQuery.data?.items.reduce((sum, item) => sum + item.qty, 0) ?? 0;
 
   // Sticky at top: transparent at rest, milky glassmorphism on scroll
   useEffect(() => {

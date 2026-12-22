@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowLeft,
@@ -25,7 +25,8 @@ import {
   checkPincodeServiceability,
   productSkuMeta,
 } from "@/config/phase2-data";
-import { API_BASE_URL, catalogApi, queryKeys } from "@/lib/api-client";
+import { API_BASE_URL, cartApi, catalogApi, queryKeys } from "@/lib/api-client";
+import { apiProductToShowcaseFallback } from "@/lib/catalog-mapper";
 import { useDemoStore } from "@/lib/demo-store";
 
 export function ProductDetailClient({
@@ -53,18 +54,45 @@ export function ProductDetailClient({
         }))
       : baseGallery;
 
-  const resolvedProduct: ShowcaseProduct =
-    liveMedia && liveMedia.length > 0
-      ? { ...product, image: liveMedia[0].url }
-      : product;
+  const resolvedProduct: ShowcaseProduct | null = liveProductQuery.data
+    ? {
+        ...apiProductToShowcaseFallback(liveProductQuery.data),
+        image: liveMedia?.[0]?.url || apiProductToShowcaseFallback(liveProductQuery.data).image,
+      }
+    : null;
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [pinInput, setPinInput] = useState("");
   const [pinResult, setPinResult] = useState<PincodeResult | null>(null);
 
-  const { addToCart } = useDemoStore();
+  const openCart = useDemoStore((s) => s.openCart);
+  const queryClient = useQueryClient();
+  const addMutation = useMutation({
+    mutationFn: (quantity: number) =>
+      cartApi.addItem({ sku: resolvedProduct?.sku ?? meta?.sku, qty: quantity }),
+    onSuccess: (cart) => {
+      queryClient.setQueryData(queryKeys.cart, cart);
+      openCart();
+    },
+  });
   const siblingVariants = showcaseProducts.filter((p) => p.line === product.line);
+
+  if (liveProductQuery.isLoading) {
+    return (
+      <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-32 text-center text-sm text-[#0E0E10]/70">
+        Loading product details...
+      </div>
+    );
+  }
+
+  if (!resolvedProduct) {
+    return (
+      <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-32 text-center text-sm text-red-700">
+        Product details are temporarily unavailable. Please try again shortly.
+      </div>
+    );
+  }
 
   const isLowStock = resolvedProduct.stockCount > 0 && resolvedProduct.stockCount <= 10;
   const isOut = !resolvedProduct.inStock || resolvedProduct.stockCount === 0;
@@ -321,15 +349,17 @@ export function ProductDetailClient({
 
               <button
                 type="button"
-                disabled={isOut}
-                onClick={() => addToCart(resolvedProduct, qty)}
+                onClick={() => addMutation.mutate(qty)}
                 className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#0E0E10] px-8 py-3 text-base font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
+                disabled={isOut || !(resolvedProduct.sku || meta?.sku) || addMutation.isPending}
               >
                 <Package className="h-4 w-4" />
                 <span>
                   {isOut
                     ? "Currently Out of Stock"
-                    : `Add to Bag · ${formatINR(resolvedProduct.pricePaise * qty)}`}
+                    : addMutation.isPending
+                      ? "Adding..."
+                      : `Add to Bag · ${formatINR(resolvedProduct.pricePaise * qty)}`}
                 </span>
               </button>
             </div>

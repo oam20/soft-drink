@@ -1,5 +1,5 @@
 export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 ).replace(/\/+$/, "");
 
 export interface ApiProblem {
@@ -29,7 +29,7 @@ export interface ApiUser {
   email: string;
   full_name: string;
   phone: string | null;
-  role: "consumer" | "admin";
+  role: "consumer" | "ops_staff" | "admin";
   email_verified: boolean;
 }
 
@@ -109,6 +109,35 @@ export interface ApiAuditLog {
   created_at: string;
 }
 
+export interface ApiStore {
+  id: string;
+  name: string;
+  store_type: "shop" | "restaurant" | "cafe" | "flagship";
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  latitude: number;
+  longitude: number;
+  phone: string | null;
+  hours: string | null;
+  directions_url: string | null;
+  is_active: boolean;
+  distance_km: number | null;
+}
+
+export interface ApiContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  topic: string;
+  message: string;
+  status: "new" | "in_progress" | "closed";
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApiPricingSummary {
   subtotal_paise: number;
   discount_paise: number;
@@ -152,6 +181,16 @@ export interface ApiCheckoutResponse {
     email: string;
     contact: string;
   };
+}
+
+export interface ApiCheckoutQuote {
+  subtotal_paise: number;
+  discount_paise: number;
+  shipping_paise: number;
+  tax_included_paise: number;
+  total_paise: number;
+  currency: string;
+  quote_expires_at: string;
 }
 
 export interface ApiOrderSummary {
@@ -311,12 +350,26 @@ export async function apiRequest<T>(
   const parsed = text ? JSON.parse(text) : {};
 
   if (!res.ok) {
+    const errObj = parsed.error as
+      | {
+          code?: string;
+          message?: string;
+          fields?: Record<string, string[]>;
+        }
+      | undefined;
+    const flatFieldErrors = errObj?.fields
+      ? Object.entries(errObj.fields).map(([field, msgs]) => ({
+          field,
+          message: Array.isArray(msgs) ? msgs[0] : String(msgs),
+        }))
+      : parsed.errors;
+
     throw new ApiProblemError({
       status: res.status,
-      code: parsed.code || "api_error",
+      code: errObj?.code || parsed.code || "api_error",
       title: parsed.title,
-      detail: parsed.detail || res.statusText,
-      errors: parsed.errors,
+      detail: errObj?.message || parsed.detail || res.statusText,
+      errors: flatFieldErrors,
     });
   }
 
@@ -504,6 +557,15 @@ export const cartApi = {
 };
 
 export const checkoutApi = {
+  getQuote: (payload: {
+    contact: { email: string; phone: string };
+    shipping_address: Omit<ApiAddress, "id">;
+    customer_note?: string;
+  }) =>
+    apiRequest<ApiCheckoutQuote>("/checkout/quote", {
+      method: "POST",
+      body: payload,
+    }),
   createOrder: (
     payload: {
       contact: { email: string; phone: string };
@@ -558,6 +620,23 @@ export const ordersApi = {
     }),
 };
 
+export const storesApi = {
+  list: (params?: { city?: string; pincode?: string; store_type?: string; latitude?: number; longitude?: number }) => {
+    const search = new URLSearchParams();
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") search.set(key, String(value));
+    });
+    return apiRequest<ApiStore[]>(`/stores${search.size ? `?${search.toString()}` : ""}`, {
+      requiresCsrf: false,
+    });
+  },
+};
+
+export const contactApi = {
+  submit: (payload: { name: string; email: string; phone?: string; topic: string; message: string; website?: string }) =>
+    apiRequest<ApiContactMessage>("/contact", { method: "POST", body: payload }),
+};
+
 export const queryKeys = {
   me: ["auth", "me"] as const,
   addresses: ["auth", "addresses"] as const,
@@ -572,4 +651,5 @@ export const queryKeys = {
     ["admin", "orders", status ?? "all", q ?? ""] as const,
   adminOrderDetail: (orderNo: string) => ["admin", "order", orderNo] as const,
   adminAudit: ["admin", "audit"] as const,
+  stores: (params?: string) => ["stores", params ?? ""] as const,
 };

@@ -16,6 +16,8 @@ export interface HeroSlide {
 
 export interface ShowcaseProduct {
   id: string;
+  variantId?: string;
+  sku?: string;
   slug: string;
   name: string;
   line: "Citrus Spark" | "Botanical Cola";

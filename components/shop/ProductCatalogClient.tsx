@@ -4,9 +4,11 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Plus, ShieldCheck } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
 import { productSkuMeta } from "@/config/phase2-data";
+import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { useMotionTier } from "@/lib/use-motion-tier";
@@ -16,8 +18,17 @@ type TabId = "all" | "citrus" | "cola" | "packs";
 export function ProductCatalogClient() {
   const tier = useMotionTier();
   const [activeTab, setActiveTab] = useState<TabId>("all");
-  const { addToCart } = useDemoStore();
-  const liveProducts = useLiveCatalogProducts();
+  const openCart = useDemoStore((s) => s.openCart);
+  const queryClient = useQueryClient();
+  const liveProducts = useLiveCatalogProducts({ allowStaticFallback: false });
+  const addMutation = useMutation({
+    mutationFn: ({ sku, qty }: { sku: string; qty: number }) =>
+      cartApi.addItem({ sku, qty }),
+    onSuccess: (cart) => {
+      queryClient.setQueryData(queryKeys.cart, cart);
+      openCart();
+    },
+  });
 
   const tabs: ReadonlyArray<{ id: TabId; label: string }> = [
     { id: "all", label: `All Formats (${liveProducts.length})` },
@@ -168,11 +179,17 @@ export function ProductCatalogClient() {
                   <button
                     type="button"
                     disabled={isOut}
-                    onClick={() => addToCart(product)}
+                    onClick={() => {
+                      if (product.sku) {
+                        addMutation.mutate({ sku: product.sku, qty: 1 });
+                      }
+                    }}
                     className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0E0E10] px-5 text-sm font-bold text-white shadow-md transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <Plus className="h-4 w-4" />
-                    <span>{isOut ? "Sold Out" : "Add to Bag"}</span>
+                    <span>
+                      {addMutation.isPending ? "Adding..." : isOut ? "Sold Out" : product.sku ? "Add to Bag" : "Unavailable"}
+                    </span>
                   </button>
                   <Link
                     href={`/products/${product.slug}`}

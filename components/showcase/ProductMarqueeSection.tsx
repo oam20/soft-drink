@@ -3,12 +3,14 @@
 import { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, LayoutGrid, Plus } from "lucide-react";
 import {
   ShowcaseProduct,
   formatINR,
 } from "@/config/showcase-data";
 import { useDemoStore } from "@/lib/demo-store";
+import { cartApi, queryKeys } from "@/lib/api-client";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { useMotionTier } from "@/lib/use-motion-tier";
 import { Reveal } from "./Reveal";
@@ -75,8 +77,16 @@ function MarqueeBrandUnit({
 export function ProductMarqueeSection() {
   const tier = useMotionTier();
   const [showGridView, setShowGridView] = useState(false);
-  const { setQuickViewProduct, addToCart } = useDemoStore();
+  const { setQuickViewProduct, openCart } = useDemoStore();
+  const queryClient = useQueryClient();
   const liveProducts = useLiveCatalogProducts();
+  const addMutation = useMutation({
+    mutationFn: (sku: string) => cartApi.addItem({ sku, qty: 1 }),
+    onSuccess: (cart) => {
+      queryClient.setQueryData(queryKeys.cart, cart);
+      openCart();
+    },
+  });
 
   const isStatic = tier === "none" || showGridView;
 
@@ -175,11 +185,14 @@ export function ProductMarqueeSection() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => addToCart(product)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0E0E10] px-5 py-2 text-xs font-extrabold text-white transition-transform hover:scale-105"
+                      onClick={() => {
+                        if (product.sku) addMutation.mutate(product.sku);
+                      }}
+                      disabled={addMutation.isPending || !product.sku}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0E0E10] px-5 py-2 text-xs font-extrabold text-white transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      <span>Add to Bag</span>
+                      <span>{addMutation.isPending ? "Adding..." : "Add to Bag"}</span>
                     </button>
                   </div>
                 </div>

@@ -1,14 +1,8 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode } from "react";
 import { heroSlides } from "@/config/showcase-data";
-import { cartApi, queryKeys } from "@/lib/api-client";
-import {
-  getLastCartServerSyncAt,
-  registerCartCacheSyncListener,
-  useDemoStore,
-} from "@/lib/demo-store";
+import { useDemoStore } from "@/lib/demo-store";
 import { useMotionTier } from "@/lib/use-motion-tier";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
@@ -18,31 +12,7 @@ import { ProductQuickViewModal } from "./ProductQuickViewModal";
 
 export function ShowcaseShell({ children }: { children: ReactNode }) {
   const activeIndex = useDemoStore((s) => s.activeHeroSlideIndex);
-  const hydrateFromServerCart = useDemoStore((s) => s.hydrateFromServerCart);
   const tier = useMotionTier();
-  const queryClient = useQueryClient();
-
-  const cartQuery = useQuery({
-    queryKey: queryKeys.cart,
-    queryFn: cartApi.get,
-    retry: false,
-  });
-
-  useEffect(() => {
-    registerCartCacheSyncListener((cart) => {
-      queryClient.setQueryData(queryKeys.cart, cart);
-    });
-    return () => registerCartCacheSyncListener(null);
-  }, [queryClient]);
-
-  useEffect(() => {
-    if (
-      cartQuery.data &&
-      cartQuery.dataUpdatedAt > getLastCartServerSyncAt()
-    ) {
-      hydrateFromServerCart(cartQuery.data.items, cartQuery.dataUpdatedAt);
-    }
-  }, [cartQuery.data, cartQuery.dataUpdatedAt, hydrateFromServerCart]);
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip">

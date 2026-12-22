@@ -2,12 +2,24 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Plus, X, ArrowRight } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
+import { productSkuMeta } from "@/config/phase2-data";
+import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 
 export function ProductQuickViewModal() {
-  const { quickViewProduct, setQuickViewProduct, addToCart } = useDemoStore();
+  const { quickViewProduct, setQuickViewProduct, openCart } = useDemoStore();
+  const queryClient = useQueryClient();
+  const addMutation = useMutation({
+    mutationFn: (sku: string) => cartApi.addItem({ sku, qty: 1 }),
+    onSuccess: (cart) => {
+      queryClient.setQueryData(queryKeys.cart, cart);
+      setQuickViewProduct(null);
+      openCart();
+    },
+  });
 
   if (!quickViewProduct) return null;
 
@@ -137,14 +149,15 @@ export function ProductQuickViewModal() {
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
+              disabled={addMutation.isPending || !(product.sku || productSkuMeta[product.id]?.sku)}
               onClick={() => {
-                setQuickViewProduct(null);
-                addToCart(product);
+                const sku = product.sku || productSkuMeta[product.id]?.sku;
+                if (sku) addMutation.mutate(sku);
               }}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[var(--brand-ink)] px-6 text-sm font-bold text-white hover:bg-zinc-800"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[var(--brand-ink)] px-6 text-sm font-bold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              <span>Add to Bag</span>
+              <span>{addMutation.isPending ? "Adding..." : "Add to Bag"}</span>
             </button>
             <Link
               href={`/products/${product.slug}`}

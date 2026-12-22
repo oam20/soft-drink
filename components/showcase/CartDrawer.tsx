@@ -2,17 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus, ShoppingBag, Trash2, X, ArrowRight } from "lucide-react";
+import { brandAsset } from "@/config/brand";
 import { formatINR } from "@/config/showcase-data";
-import { cartApi, queryKeys } from "@/lib/api-client";
+import { ApiCartLine, cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 
-const FREE_SHIPPING_THRESHOLD_PAISE = 49900; // ₹499
-const FLAT_SHIPPING_FEE_PAISE = 4900; // ₹49
-
 export function CartDrawer() {
-  const { items, isCartOpen, closeCart, updateQty, removeItem } = useDemoStore();
+  const { isCartOpen, closeCart } = useDemoStore();
+  const queryClient = useQueryClient();
   const cartQuery = useQuery({
     queryKey: queryKeys.cart,
     queryFn: cartApi.get,
@@ -20,38 +19,21 @@ export function CartDrawer() {
     retry: false,
   });
 
+  const updateMutation = useMutation({
+    mutationFn: ({ itemId, qty }: { itemId: string; qty: number }) =>
+      qty <= 0 ? cartApi.removeItem(itemId) : cartApi.updateQty(itemId, qty),
+    onSuccess: (cart) => queryClient.setQueryData(queryKeys.cart, cart),
+  });
+
   if (!isCartOpen) return null;
 
-  const localSubtotalPaise = items.reduce(
-    (sum, item) => sum + item.product.pricePaise * item.qty,
-    0
-  );
   const serverCart = cartQuery.data;
-  const hasSyncedServerSummary =
-    Boolean(serverCart) &&
-    items.length > 0 &&
-    items.every((i) => Boolean(i.serverLineId)) &&
-    serverCart!.summary.subtotal_paise === localSubtotalPaise;
-
-  const subtotalPaise = hasSyncedServerSummary
-    ? serverCart!.summary.subtotal_paise
-    : localSubtotalPaise;
-  const freeShippingRemainingPaise = hasSyncedServerSummary
-    ? (serverCart!.summary.free_shipping_remaining_paise ??
-      Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - subtotalPaise))
-    : Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - subtotalPaise);
-  const effectiveThresholdPaise =
-    freeShippingRemainingPaise > 0
-      ? subtotalPaise + freeShippingRemainingPaise
-      : FREE_SHIPPING_THRESHOLD_PAISE;
-  const shippingPaise = hasSyncedServerSummary
-    ? serverCart!.summary.shipping_paise
-    : subtotalPaise === 0 || freeShippingRemainingPaise === 0
-      ? 0
-      : FLAT_SHIPPING_FEE_PAISE;
-  const totalPaise = hasSyncedServerSummary
-    ? serverCart!.summary.total_paise
-    : subtotalPaise + shippingPaise;
+  const items = serverCart?.items ?? [];
+  const subtotalPaise = serverCart?.summary.subtotal_paise ?? 0;
+  const freeShippingRemainingPaise = serverCart?.summary.free_shipping_remaining_paise ?? 0;
+  const effectiveThresholdPaise = subtotalPaise + freeShippingRemainingPaise;
+  const shippingPaise = serverCart?.summary.shipping_paise ?? 0;
+  const totalPaise = serverCart?.summary.total_paise ?? 0;
   const freeShippingProgressPct = Math.min(
     100,
     Math.round((subtotalPaise / Math.max(1, effectiveThresholdPaise)) * 100)
@@ -136,18 +118,18 @@ export function CartDrawer() {
             </div>
           ) : (
             <ul className="space-y-4">
-              {items.map(({ product, qty }) => (
+              {items.map((item: ApiCartLine) => (
                 <li
-                  key={product.id}
+                  key={item.id}
                   className="flex gap-3.5 rounded-2xl border border-[var(--brand-border)] p-3"
                 >
                   <div
                     className="flex h-20 w-16 shrink-0 items-center justify-center rounded-xl p-1"
-                    style={{ backgroundColor: product.themeBg }}
+                    style={{ backgroundColor: "#121216" }}
                   >
                     <Image
-                      src={product.image}
-                      alt={product.name}
+                      src={item.image_url || brandAsset("can-citrus.svg")}
+                      alt={item.product_name}
                       width={56}
                       height={72}
                       className="h-16 w-auto"
@@ -157,16 +139,16 @@ export function CartDrawer() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-extrabold text-[var(--brand-ink)]">
-                          {product.name}
+                          {item.product_name}
                         </p>
                         <p className="text-xs text-[var(--brand-ink-muted)]">
-                          {product.variantLabel}
+                          {item.variant_label}
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => removeItem(product.id)}
-                        aria-label={`Remove ${product.name}`}
+                        onClick={() => updateMutation.mutate({ itemId: item.id, qty: 0 })}
+                        aria-label={`Remove ${item.product_name}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -177,18 +159,18 @@ export function CartDrawer() {
                       <div className="inline-flex items-center rounded-full border border-[var(--brand-border)]">
                         <button
                           type="button"
-                          onClick={() => updateQty(product.id, qty - 1)}
+                          onClick={() => updateMutation.mutate({ itemId: item.id, qty: item.qty - 1 })}
                           aria-label="Decrease quantity"
                           className="inline-flex h-9 w-9 items-center justify-center rounded-l-full hover:bg-zinc-100"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
                         <span className="w-8 text-center text-xs font-bold tabular-nums">
-                          {qty}
+                          {item.qty}
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQty(product.id, qty + 1)}
+                          onClick={() => updateMutation.mutate({ itemId: item.id, qty: item.qty + 1 })}
                           aria-label="Increase quantity"
                           className="inline-flex h-9 w-9 items-center justify-center rounded-r-full hover:bg-zinc-100"
                         >
@@ -197,7 +179,7 @@ export function CartDrawer() {
                       </div>
 
                       <span className="text-sm font-black text-[var(--brand-ink)]">
-                        {formatINR(product.pricePaise * qty)}
+                        {formatINR(item.line_total_paise)}
                       </span>
                     </div>
                   </div>
