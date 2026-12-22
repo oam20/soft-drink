@@ -2,7 +2,7 @@ import { ShowcaseProduct } from "@/config/showcase-data";
 
 export type ZukoFlavourKind = "lemon" | "cranberry" | "duo";
 
-const ZUKO_ROUTE_PREFIXES = ["/", "/products", "/about", "/why-fiber"] as const;
+const ZUKO_ROUTE_PREFIXES = ["/", "/products", "/about", "/why-fiber", "/contact"] as const;
 
 /** Returns true for routes redesigned with the ZUKO Stitch theme. */
 export function isZukoRoute(pathname: string | null): boolean {
