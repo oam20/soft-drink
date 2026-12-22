@@ -22,8 +22,17 @@ import { NavItem, siteConfig } from "@/config/site";
 import { useDemoStore } from "@/lib/demo-store";
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useMotionTier } from "@/lib/use-motion-tier";
+import { ZukoHomeHeader } from "./zuko/ZukoHomeHeader";
 
 export function SiteHeader() {
+  const pathname = usePathname();
+  if (pathname === "/") {
+    return <ZukoHomeHeader />;
+  }
+  return <InnerSiteHeader />;
+}
+
+function InnerSiteHeader() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const tier = useMotionTier();

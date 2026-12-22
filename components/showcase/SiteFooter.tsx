@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Globe, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
 import { brand } from "@/config/brand";
 import { siteConfig } from "@/config/site";
+import { ZukoHomeFooter } from "./zuko/ZukoHomeFooter";
 
 const socialIcons = {
   instagram: Instagram,
@@ -15,6 +16,14 @@ const socialIcons = {
 } as const;
 
 export function SiteFooter() {
+  const pathname = usePathname();
+  if (pathname === "/") {
+    return <ZukoHomeFooter />;
+  }
+  return <InnerSiteFooter />;
+}
+
+function InnerSiteFooter() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [aboutCol, shopCol, helpCol, legalCol] = siteConfig.footerColumns;

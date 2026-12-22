@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -17,7 +18,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #fde4d2;
+    background-color: #ffffff;
     color: var(--brand-ink);
   }
 
@@ -164,4 +165,61 @@
   width: 28px;
   border-radius: 9999px;
   background: #c7f059;
+}
+
+/* ZUKO Homepage Stitch theme & accessible progressive enhancements */
+.font-zuko-display {
+  font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-zuko-body {
+  font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes zukoBottleFloatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1deg);
+  }
+}
+
+@keyframes zukoBottleFloatReverse {
+  0%, 100% {
+    transform: translateY(-6px) rotate(1.5deg);
+  }
+  50% {
+    transform: translateY(6px) rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zuko-bottle-left {
+    animation: zukoBottleFloatSlow 4.5s ease-in-out infinite;
+  }
+
+  .zuko-bottle-right {
+    animation: zukoBottleFloatReverse 5s ease-in-out infinite;
+  }
+
+  .zuko-faq-item::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+    transition: block-size 0.28s ease-in-out, content-visibility 0.28s ease-in-out allow-discrete;
+  }
+
+  .zuko-faq-item:not([open])::details-content {
+    block-size: 0;
+  }
 }
