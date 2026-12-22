@@ -7,6 +7,7 @@ import { Globe, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
 import { brand } from "@/config/brand";
 import { siteConfig } from "@/config/site";
 import { isZukoRoute } from "@/lib/zuko-catalog";
+import { ZukoAuthFooter } from "./zuko/ZukoAuthFooter";
 import { ZukoCheckoutFooter } from "./zuko/ZukoCheckoutFooter";
 import { ZukoHomeFooter } from "./zuko/ZukoHomeFooter";
 
@@ -21,6 +22,9 @@ export function SiteFooter() {
   const pathname = usePathname();
   if (pathname === "/checkout") {
     return <ZukoCheckoutFooter />;
+  }
+  if (pathname === "/login") {
+    return <ZukoAuthFooter />;
   }
   if (isZukoRoute(pathname)) {
     return <ZukoHomeFooter />;

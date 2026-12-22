@@ -13,6 +13,7 @@ const ZUKO_ROUTE_PREFIXES = [
   "/checkout",
   "/orders",
   "/account",
+  "/login",
 ] as const;
 
 export interface ZukoCartItemVisual {

@@ -23,6 +23,7 @@ import { useDemoStore } from "@/lib/demo-store";
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useMotionTier } from "@/lib/use-motion-tier";
 import { isZukoRoute } from "@/lib/zuko-catalog";
+import { ZukoAuthHeader } from "./zuko/ZukoAuthHeader";
 import { ZukoCheckoutHeader } from "./zuko/ZukoCheckoutHeader";
 import { ZukoHomeHeader } from "./zuko/ZukoHomeHeader";
 
@@ -30,6 +31,9 @@ export function SiteHeader() {
   const pathname = usePathname();
   if (pathname === "/checkout") {
     return <ZukoCheckoutHeader />;
+  }
+  if (pathname === "/login") {
+    return <ZukoAuthHeader badgeLabel="Secure Sign In" />;
   }
   if (isZukoRoute(pathname)) {
     return <ZukoHomeHeader />;
