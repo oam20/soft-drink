@@ -221,11 +221,11 @@ export function CartDrawer() {
 
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <Link
-                href="/products"
+                href="/cart"
                 onClick={closeCart}
                 className="flex min-h-[48px] items-center justify-center rounded-full border border-zinc-200 text-xs font-bold uppercase tracking-wider text-[var(--brand-ink)] hover:bg-zinc-50"
               >
-                Add More
+                View Full Bag
               </Link>
               <Link
                 href="/checkout"
