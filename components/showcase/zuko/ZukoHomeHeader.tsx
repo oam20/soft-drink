@@ -99,8 +99,13 @@ export function ZukoHomeHeader() {
 
             <Link
               href="/account"
+              aria-current={pathname === "/account" ? "page" : undefined}
               aria-label="Account"
-              className="hidden h-11 w-11 items-center justify-center rounded-full bg-[#FFFDF8] text-[#292723] transition-colors duration-150 hover:bg-[#EDE5D8] focus-visible:outline-2 focus-visible:outline-[#292723] sm:inline-flex"
+              className={`hidden h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#292723] sm:inline-flex ${
+                pathname === "/account"
+                  ? "bg-[#F4CE45] text-[#292723]"
+                  : "bg-[#FFFDF8] text-[#292723] hover:bg-[#EDE5D8]"
+              }`}
             >
               <User className="h-5 w-5" aria-hidden="true" />
             </Link>
