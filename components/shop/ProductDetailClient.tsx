@@ -14,7 +14,7 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { brand } from "@/config/brand";
+import { brand, productAsset } from "@/config/brand";
 import {
   ShowcaseProduct,
   formatINR,
@@ -156,14 +156,14 @@ export function ProductDetailClient({
   const frameBg = isCranberry ? "#F6DDE5" : resolvedProduct.themeBg || "#F4CE45";
   const goodThings = isCranberry
     ? {
-        image: "/images/zuko/image_4.png",
+        image: productAsset("zuko-cranberry-2.png"),
         alt: "Fresh glossy red cranberries, berry clusters, and green leaves",
         headline: "CRISP CRANBERRY, VIBRANTLY BALANCED",
         desc: "Tart cranberry clusters and natural green leaf freshness blended with added dietary fiber for a bold, juicy, feel-good pour.",
         cardBg: "bg-[#F6DDE5]",
       }
     : {
-        image: "/images/zuko/image_3.png",
+        image: productAsset("zuko-lemon-ginger-2.png"),
         alt: "Fresh yellow lemons, lemon slices, ginger roots, and green leaves",
         headline: "ZESTY CITRUS MEETS WARMING GINGER",
         desc: "Bright lemon slices, earthy ginger root, and crisp green botanical notes paired with added dietary fiber for a lively, sun-drenched sip.",

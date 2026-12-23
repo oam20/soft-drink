@@ -1,4 +1,4 @@
-import { brand } from "./brand";
+import { brand, productAsset } from "./brand";
 
 export interface ProductGalleryItem {
   src: string;
@@ -26,17 +26,17 @@ export const productSkuMeta: Record<string, ProductSkuMeta> = {
     shelfLife: "9 months from manufacture",
     gallery: [
       {
-        src: "/images/zuko/product-detail/image_1.png",
+        src: productAsset("zuko-lemon-ginger-detail-1.png"),
         alt: "ZUKO Lemon & Ginger 300 ml Glass Bottle",
         label: "Primary",
       },
       {
-        src: "/images/zuko/product-detail/image_2.png",
+        src: productAsset("zuko-lemon-ginger-detail-2.png"),
         alt: "Fresh lemon slices and ginger root infusion",
         label: "View 2",
       },
       {
-        src: "/images/zuko/product-detail/image_3.png",
+        src: productAsset("zuko-lemon-ginger-detail-3.png"),
         alt: "Morning refreshment with ZUKO Lemon & Ginger",
         label: "View 3",
       },
@@ -51,17 +51,17 @@ export const productSkuMeta: Record<string, ProductSkuMeta> = {
     shelfLife: "9 months from manufacture",
     gallery: [
       {
-        src: "/images/zuko/our-drinks/image_2.png",
+        src: productAsset("zuko-cranberry.png"),
         alt: "ZUKO Cranberry 300 ml Glass Bottle",
         label: "Primary",
       },
       {
-        src: "/images/zuko/image_4.png",
+        src: productAsset("zuko-cranberry-2.png"),
         alt: "Fresh cranberry clusters and botanicals",
         label: "View 2",
       },
       {
-        src: "/images/zuko/image_6.png",
+        src: productAsset("zuko-cranberry-3.png"),
         alt: "Afternoon refreshment with ZUKO Cranberry",
         label: "View 3",
       },

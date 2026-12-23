@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { brandAsset } from "@/config/brand";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
 import {
   ZukoLifestyleGallery,
@@ -22,25 +23,25 @@ export const metadata: Metadata = {
 
 const STORY_LIFESTYLE_ITEMS: readonly ZukoLifestyleItem[] = [
   {
-    src: "/images/zuko/our-story/image_3.png",
+    src: brandAsset("our-story/image_3.png"),
     alt: "Morning refreshment with ZUKO",
     caption: "Morning refreshment",
     wide: false,
   },
   {
-    src: "/images/zuko/our-story/image_4.png",
+    src: brandAsset("our-story/image_4.png"),
     alt: "Afternoon break with ZUKO",
     caption: "Afternoon break",
     wide: false,
   },
   {
-    src: "/images/zuko/our-story/image_1.png",
+    src: brandAsset("our-story/image_1.png"),
     alt: "Weekend lifestyle with ZUKO",
     caption: "Weekend lifestyle",
     wide: true,
   },
   {
-    src: "/images/zuko/our-story/image_5.png",
+    src: brandAsset("our-story/image_5.png"),
     alt: "Everyday meals with ZUKO",
     caption: "Everyday meals",
     wide: false,
@@ -84,7 +85,7 @@ export default function AboutPage() {
             </div>
             <div className="lg:col-span-6">
               <Image
-                src="/images/zuko/our-story/image_1.png"
+                src={brandAsset("our-story/image_1.png")}
                 alt="Friends sharing chilled ZUKO drinks outdoors"
                 width={800}
                 height={600}
@@ -100,7 +101,7 @@ export default function AboutPage() {
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-5 lg:grid-cols-12 lg:px-16">
             <div className="lg:col-span-5">
               <Image
-                src="/images/zuko/our-story/image_2.png"
+                src={brandAsset("our-story/image_2.png")}
                 alt="ZUKO glass bottles with brushed gold caps"
                 width={800}
                 height={600}

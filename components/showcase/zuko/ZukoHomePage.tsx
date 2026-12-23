@@ -11,6 +11,7 @@ import {
   Sun,
   Wine,
 } from "lucide-react";
+import { brandAsset, productAsset } from "@/config/brand";
 import { formatINR } from "@/config/showcase-data";
 import { useDemoStore } from "@/lib/demo-store";
 import { useAddToBagMutation } from "@/lib/use-cart-mutations";
@@ -38,14 +39,14 @@ import {
 type FlavourKey = "lemon" | "cranberry";
 
 const HOME_INGREDIENTS: ZukoIngredientsConfig = {
-  lemonImage: "/images/zuko/image_3.png",
+  lemonImage: productAsset("zuko-lemon-ginger-2.png"),
   lemonDesc:
     "Bright lemon slices, earthy ginger root, and crisp green botanical notes paired with added dietary fiber for a lively, sun-drenched sip.",
   lemonIngredientsText:
     "[Placeholder: Full verified ingredient list & botanical percentages to be inserted here]",
   lemonNutritionText:
     "[Placeholder: Official nutritional panel & fiber per serving to be inserted here]",
-  cranberryImage: "/images/zuko/image_4.png",
+  cranberryImage: productAsset("zuko-cranberry-2.png"),
   cranberryDesc:
     "Tart cranberry clusters and natural green leaf freshness blended with added dietary fiber for a bold, juicy, feel-good pour.",
   cranberryIngredientsText:
@@ -91,25 +92,25 @@ const FAQ_ITEMS: readonly ZukoFaqEntry[] = [
 
 const LIFESTYLE_ITEMS: readonly ZukoLifestyleItem[] = [
   {
-    src: "/images/zuko/image_5.png",
+    src: brandAsset("homepage/lifestyle-1.png"),
     alt: "Morning refreshment with ZUKO Lemon and Ginger",
     caption: "Morning refreshment",
     wide: false,
   },
   {
-    src: "/images/zuko/image_6.png",
+    src: brandAsset("homepage/lifestyle-2.png"),
     alt: "Afternoon studio break with ZUKO Cranberry",
     caption: "Afternoon break",
     wide: false,
   },
   {
-    src: "/images/zuko/image_7.png",
+    src: brandAsset("homepage/lifestyle-3.png"),
     alt: "Friends enjoying chilled ZUKO drinks outdoors",
     caption: "Weekend lifestyle",
     wide: true,
   },
   {
-    src: "/images/zuko/image_8.png",
+    src: brandAsset("homepage/lifestyle-4.png"),
     alt: "Everyday meals paired with ZUKO bottles",
     caption: "Everyday meals",
     wide: false,
@@ -124,10 +125,12 @@ export function ZukoHomePage() {
 
   const { openCart } = useDemoStore();
   const liveProducts = useLiveCatalogProducts();
-  const lemonSlug =
-    findZukoCatalogProduct(liveProducts, "lemon")?.slug ?? "zuko-lemon-ginger";
-  const cranberrySlug =
-    findZukoCatalogProduct(liveProducts, "cranberry")?.slug ?? "zuko-cranberry";
+  const lemonProd = findZukoCatalogProduct(liveProducts, "lemon");
+  const cranberryProd = findZukoCatalogProduct(liveProducts, "cranberry");
+  const lemonSlug = lemonProd?.slug ?? "zuko-lemon-ginger";
+  const cranberrySlug = cranberryProd?.slug ?? "zuko-cranberry";
+  const lemonImageUrl = lemonProd?.image || productAsset("zuko-lemon-ginger.png");
+  const cranberryImageUrl = cranberryProd?.image || productAsset("zuko-cranberry.png");
   const duoSummary = getZukoDuoSummary(liveProducts);
 
   const addMutation = useAddToBagMutation({
@@ -190,7 +193,7 @@ export function ZukoHomePage() {
             <div className="relative flex w-1/2 max-w-xs flex-col items-start gap-2">
               <div className="zuko-bottle-left w-full rounded-[32px] bg-[#F4CE45]/30 p-4">
                 <Image
-                  src="/images/zuko/image_1.png"
+                  src={lemonImageUrl}
                   alt="ZUKO Lemon and Ginger tall glass bottle with gold cap, condensation, fresh lemon slices and ginger"
                   width={600}
                   height={800}
@@ -206,7 +209,7 @@ export function ZukoHomePage() {
             <div className="relative flex w-1/2 max-w-xs flex-col items-start gap-2">
               <div className="zuko-bottle-right w-full rounded-[32px] bg-[#F6DDE5]/80 p-4">
                 <Image
-                  src="/images/zuko/image_2.png"
+                  src={cranberryImageUrl}
                   alt="ZUKO Cranberry tall glass bottle with gold cap, condensation, and fresh cranberries"
                   width={600}
                   height={800}
@@ -256,7 +259,7 @@ export function ZukoHomePage() {
 
               <div className="flex justify-center py-4">
                 <Image
-                  src="/images/zuko/image_1.png"
+                  src={lemonImageUrl}
                   alt="ZUKO Lemon and Ginger bottle"
                   width={512}
                   height={683}
@@ -298,7 +301,7 @@ export function ZukoHomePage() {
 
               <div className="flex justify-center py-4">
                 <Image
-                  src="/images/zuko/image_2.png"
+                  src={cranberryImageUrl}
                   alt="ZUKO Cranberry bottle"
                   width={512}
                   height={683}
@@ -481,8 +484,8 @@ export function ZukoHomePage() {
                   <Image
                     src={
                       quizResult === "lemon"
-                        ? "/images/zuko/image_1.png"
-                        : "/images/zuko/image_2.png"
+                        ? lemonImageUrl
+                        : cranberryImageUrl
                     }
                     alt={
                       quizResult === "lemon"
@@ -537,7 +540,7 @@ export function ZukoHomePage() {
           <div className="grid grid-cols-1 items-center gap-8 rounded-[32px] bg-[#EDE5D8] p-8 lg:grid-cols-12 lg:p-12">
             <div className="lg:col-span-6">
               <Image
-                src="/images/zuko/image_9.png"
+                src={productAsset("zuko-duo.png")}
                 alt="The ZUKO Duo Pack featuring Lemon and Ginger and Cranberry glass bottles"
                 width={800}
                 height={600}
@@ -710,7 +713,7 @@ export function ZukoHomePage() {
           </div>
           <div className="lg:col-span-6">
             <Image
-              src="/images/zuko/image_9.png"
+              src={brandAsset("homepage/ready-to-sip.png")}
               alt="ZUKO Lemon and Ginger and Cranberry glass bottles"
               width={800}
               height={600}

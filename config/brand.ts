@@ -74,9 +74,9 @@ export const brand = {
     border: "#CBC6BD",
   },
   logo: {
-    light: "/images/zuko/our-drinks/image_1.png",
-    dark: "/images/zuko/our-drinks/image_1.png",
-    mark: "/images/zuko/our-drinks/image_1.png",
+    light: brandAsset("brand-logo.png"),
+    dark: brandAsset("brand-logo.png"),
+    mark: brandAsset("brand-mark.svg"),
   },
   social: {
     instagram: "https://instagram.com",

@@ -1,3 +1,5 @@
+import { productAsset } from "./brand";
+
 export interface ShowcaseProduct {
   id: string;
   variantId?: string;
@@ -57,7 +59,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#F4CE45",
     themeAccent: "#292723",
     themeInk: "#292723",
-    image: "/images/zuko/our-drinks/image_1.png",
+    image: productAsset("zuko-lemon-ginger.png"),
     inStock: true,
     stockCount: 1200,
   },
@@ -88,7 +90,7 @@ export const showcaseProducts: ShowcaseProduct[] = [
     themeBg: "#F6DDE5",
     themeAccent: "#B93457",
     themeInk: "#292723",
-    image: "/images/zuko/our-drinks/image_2.png",
+    image: productAsset("zuko-cranberry.png"),
     inStock: true,
     stockCount: 1200,
   },

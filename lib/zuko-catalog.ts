@@ -1,4 +1,5 @@
 import type { ApiCartLine } from "./api-client";
+import { productAsset } from "@/config/brand";
 import { ShowcaseProduct } from "@/config/showcase-data";
 
 export type ZukoFlavourKind = "lemon" | "cranberry" | "duo";
@@ -34,7 +35,7 @@ export function getZukoCartItemVisual(
       badge: "Cranberry",
       badgeClass: "bg-[#B93457] text-white",
       thumbBgClass: "bg-[#F6DDE5]",
-      fallbackImage: "/images/zuko/cart/image_2.png",
+      fallbackImage: productAsset("zuko-cranberry.png"),
     };
   }
   if (lower.includes("duo") || lower.includes("pack") || lower.includes("case")) {
@@ -42,14 +43,14 @@ export function getZukoCartItemVisual(
       badge: "Both Flavours",
       badgeClass: "bg-[#292723] text-white",
       thumbBgClass: "bg-[#EDE5D8]",
-      fallbackImage: "/images/zuko/cart/image_3.png",
+      fallbackImage: productAsset("zuko-duo.png"),
     };
   }
   return {
     badge: "Lemon & Ginger",
     badgeClass: "bg-[#F4CE45] text-[#292723]",
     thumbBgClass: "bg-[#F4CE45]/35",
-    fallbackImage: "/images/zuko/cart/image_1.png",
+    fallbackImage: productAsset("zuko-lemon-ginger.png"),
   };
 }
 

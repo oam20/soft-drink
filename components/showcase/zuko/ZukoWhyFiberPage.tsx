@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CupSoda, Sprout, Sun, Wine } from "lucide-react";
+import { brandAsset } from "@/config/brand";
 import {
   ZukoFaqAccordion,
   type ZukoFaqEntry,
@@ -13,12 +14,12 @@ import {
 } from "./ZukoIngredientsExplorer";
 
 const WHY_FIBER_INGREDIENTS: ZukoIngredientsConfig = {
-  lemonImage: "/images/zuko/why-fiber/image_1.png",
+  lemonImage: brandAsset("why-fiber/image_1.png"),
   lemonDesc:
     "Bright lemon slices, earthy ginger root, and crisp green botanical notes paired with added dietary fiber.",
   lemonIngredientsText: "[Placeholder: Full verified ingredient list to be inserted here]",
   lemonNutritionText: "[Placeholder: Official nutritional panel & fiber per serving]",
-  cranberryImage: "/images/zuko/why-fiber/image_2.png",
+  cranberryImage: brandAsset("why-fiber/image_2.png"),
   cranberryDesc:
     "Tart cranberry clusters and natural green leaf freshness blended with added dietary fiber.",
   cranberryIngredientsText: "[Placeholder: Full verified ingredient list to be inserted here]",

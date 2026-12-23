@@ -1,4 +1,4 @@
-import { slugifyProductName } from "@/config/brand";
+import { productAsset, slugifyProductName } from "@/config/brand";
 import { productSkuMeta } from "@/config/phase2-data";
 import { ShowcaseProduct, showcaseProducts } from "@/config/showcase-data";
 import type { ApiProduct } from "./api-client";
@@ -9,8 +9,8 @@ export function apiProductToShowcaseFallback(apiProd: ApiProduct): ShowcaseProdu
   const primaryImage =
     apiProd.media?.[0]?.url ||
     (isCranberry
-      ? "/images/zuko/our-drinks/image_2.png"
-      : "/images/zuko/our-drinks/image_1.png");
+      ? productAsset("zuko-cranberry.png")
+      : productAsset("zuko-lemon-ginger.png"));
   return {
     id: firstVariant?.id ?? apiProd.id,
     variantId: firstVariant?.id,

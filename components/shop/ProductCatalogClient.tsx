@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ShoppingBag } from "lucide-react";
+import { productAsset } from "@/config/brand";
 import { formatINR } from "@/config/showcase-data";
 import { useDemoStore } from "@/lib/demo-store";
 import { useAddToBagMutation } from "@/lib/use-cart-mutations";
@@ -78,7 +79,7 @@ export function ProductCatalogClient() {
 
             <div className="flex justify-center py-4">
               <Image
-                src="/images/zuko/our-drinks/image_1.png"
+                src={lemonProduct?.image || productAsset("zuko-lemon-ginger.png")}
                 alt="ZUKO Lemon and Ginger bottle"
                 width={576}
                 height={768}
@@ -148,7 +149,7 @@ export function ProductCatalogClient() {
 
             <div className="flex justify-center py-4">
               <Image
-                src="/images/zuko/our-drinks/image_2.png"
+                src={cranberryProduct?.image || productAsset("zuko-cranberry.png")}
                 alt="ZUKO Cranberry bottle"
                 width={576}
                 height={768}
@@ -209,7 +210,7 @@ export function ProductCatalogClient() {
           <div className="grid grid-cols-1 items-center gap-8 rounded-[32px] bg-[#EDE5D8] p-8 lg:grid-cols-12 lg:p-12">
             <div className="lg:col-span-6">
               <Image
-                src="/images/zuko/our-drinks/image_3.png"
+                src={productAsset("zuko-duo.png")}
                 alt="The ZUKO Duo Pack"
                 width={800}
                 height={600}

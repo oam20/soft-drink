@@ -14,6 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
+import { productAsset } from "@/config/brand";
 import { authApi, cartApi, queryKeys } from "@/lib/api-client";
 import { useCartMutations } from "@/lib/use-cart-mutations";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
@@ -216,7 +217,7 @@ export function ZukoCartClient() {
                 <div className="flex items-center justify-between gap-4 rounded-[32px] bg-[#F4CE45]/35 p-6">
                   <div className="flex items-center gap-4">
                     <Image
-                      src="/images/zuko/cart/image_1.png"
+                      src={productAsset("zuko-lemon-ginger.png")}
                       alt="ZUKO Lemon and Ginger"
                       width={96}
                       height={128}
@@ -246,7 +247,7 @@ export function ZukoCartClient() {
                 <div className="flex items-center justify-between gap-4 rounded-[32px] bg-[#F6DDE5] p-6">
                   <div className="flex items-center gap-4">
                     <Image
-                      src="/images/zuko/cart/image_2.png"
+                      src={productAsset("zuko-cranberry.png")}
                       alt="ZUKO Cranberry"
                       width={96}
                       height={128}
