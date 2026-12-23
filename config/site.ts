@@ -47,7 +47,7 @@ export const siteConfig = {
             children: [
               { label: "100% Recyclable Aluminium", href: "/about#sustainability" },
               { label: "Closed-Loop Water Line", href: "/news/infinitely-recyclable-slim-can-commitment" },
-              { label: "Glass Reserve Program", href: "/products/citrus-spark-reserve" },
+              { label: "Glass Reserve Program", href: "/products/zuko-lemon-ginger" },
             ],
           },
           { label: "Quality & FSSAI Standards", href: "/legal/terms" },
@@ -71,31 +71,21 @@ export const siteConfig = {
       megaMenu: {
         title: "Brands",
         blurb:
-          "Two signature craft sparkling beverages—Citrus Spark and Botanical Cola—available across slim 250 ml cans, 600 ml glass bottles, and party cartons.",
-        image: brandAsset("hero-citrus-shoot.jpg"),
-        ctaLabel: "Learn More",
+          "Two signature fiber beverages—ZUKO Lemon & Ginger and ZUKO Cranberry—crafted in transparent glass bottles with brushed gold caps.",
+        image: "/images/zuko/our-drinks/image_1.png",
+        ctaLabel: "Explore Our Drinks",
         ctaHref: "/products",
         links: [
           {
-            label: "Citrus Spark",
-            href: "/products/citrus-spark",
-            children: [
-              { label: "250 ml Slim Can", href: "/products/citrus-spark" },
-              { label: "6-Pack Chill Carton", href: "/products/citrus-spark-6-pack" },
-              { label: "600 ml Glass Reserve", href: "/products/citrus-spark-reserve" },
-            ],
+            label: "ZUKO Lemon & Ginger",
+            href: "/products/zuko-lemon-ginger",
           },
           {
-            label: "Botanical Cola",
-            href: "/products/botanical-cola",
-            children: [
-              { label: "250 ml Slim Can", href: "/products/botanical-cola" },
-              { label: "6-Pack Evening Pack", href: "/products/botanical-cola-6-pack" },
-              { label: "24-Can Master Case", href: "/products/botanical-cola-case" },
-            ],
+            label: "ZUKO Cranberry",
+            href: "/products/zuko-cranberry",
           },
-          { label: "Ingredients & Nutrition", href: "/#products" },
-          { label: "Where to Buy Locally", href: "/stores" },
+          { label: "Why Fiber", href: "/why-fiber" },
+          { label: "The ZUKO Duo Pack", href: "/products#duo-pack" },
         ],
       },
     },
@@ -162,10 +152,10 @@ export const siteConfig = {
     {
       title: "Shop",
       links: [
-        { label: "All Drinks & Packs", href: "/products" },
-        { label: "Citrus Spark", href: "/products/citrus-spark" },
-        { label: "Botanical Cola", href: "/products/botanical-cola" },
-        { label: "Store Locator", href: "/stores" },
+        { label: "All Drinks & Duo", href: "/products" },
+        { label: "ZUKO Lemon & Ginger", href: "/products/zuko-lemon-ginger" },
+        { label: "ZUKO Cranberry", href: "/products/zuko-cranberry" },
+        { label: "Why Fiber", href: "/why-fiber" },
       ],
     },
     {

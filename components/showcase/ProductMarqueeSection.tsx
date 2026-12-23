@@ -90,25 +90,28 @@ export function ProductMarqueeSection() {
 
   const isStatic = tier === "none" || showGridView;
 
+  const lemonProd = liveProducts[0];
+  const cranberryProd = liveProducts[1] ?? liveProducts[0];
+
   const row1Tokens: MarqueeToken[] = [
-    { key: "r1-1", displayLabel: "Citrus Spark", product: liveProducts[0] },
-    { key: "r1-2", displayLabel: "Botanical Cola", product: liveProducts[1] },
-    { key: "r1-3", displayLabel: "Citrus Reserve", product: liveProducts[4] },
-    { key: "r1-4", displayLabel: "Spark 6-Pack", product: liveProducts[2] },
+    { key: "r1-1", displayLabel: "ZUKO Lemon & Ginger", product: lemonProd },
+    { key: "r1-2", displayLabel: "ZUKO Cranberry", product: cranberryProd },
+    { key: "r1-3", displayLabel: "Bright Lemon", product: lemonProd },
+    { key: "r1-4", displayLabel: "Bold Cranberry", product: cranberryProd },
   ];
 
   const row2Tokens: MarqueeToken[] = [
-    { key: "r2-1", displayLabel: "Cola 6-Pack", product: liveProducts[3] },
-    { key: "r2-2", displayLabel: "Solara Craft", product: liveProducts[0] },
-    { key: "r2-3", displayLabel: "Party Case", product: liveProducts[5] },
-    { key: "r2-4", displayLabel: "Spiced Cola", product: liveProducts[1] },
+    { key: "r2-1", displayLabel: "Added Dietary Fiber", product: cranberryProd },
+    { key: "r2-2", displayLabel: "ZUKO Duo", product: lemonProd },
+    { key: "r2-3", displayLabel: "300 ml Glass", product: cranberryProd },
+    { key: "r2-4", displayLabel: "Earthy Ginger", product: lemonProd },
   ];
 
   const row3Tokens: MarqueeToken[] = [
-    { key: "r3-1", displayLabel: "Mandarin Fizz", product: liveProducts[2] },
-    { key: "r3-2", displayLabel: "Glass Reserve", product: liveProducts[4] },
-    { key: "r3-3", displayLabel: "24-Can Pack", product: liveProducts[5] },
-    { key: "r3-4", displayLabel: "Cardamom Cola", product: liveProducts[3] },
+    { key: "r3-1", displayLabel: "Feel-Good Pour", product: lemonProd },
+    { key: "r3-2", displayLabel: "Tart Cranberry", product: cranberryProd },
+    { key: "r3-3", displayLabel: "Glass Bottled", product: lemonProd },
+    { key: "r3-4", displayLabel: "Daily Fiber", product: cranberryProd },
   ];
 
   return (

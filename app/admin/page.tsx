@@ -1359,7 +1359,7 @@ export default function AdminDashboardPage() {
                     <input
                       type="text"
                       required
-                      placeholder="SKU (SOL-...)"
+                      placeholder="SKU (ZUK-...)"
                       value={varSku}
                       onChange={(e) => setVarSku(e.target.value)}
                       className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"

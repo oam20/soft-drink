@@ -29,7 +29,7 @@ export function getZukoCartItemVisual(
   item: Pick<ApiCartLine, "product_name" | "sku">
 ): ZukoCartItemVisual {
   const lower = `${item.product_name} ${item.sku}`.toLowerCase();
-  if (lower.includes("cranberry") || lower.includes("cola")) {
+  if (lower.includes("cranberry")) {
     return {
       badge: "Cranberry",
       badgeClass: "bg-[#B93457] text-white",
@@ -64,8 +64,8 @@ export function isZukoRoute(pathname: string | null): boolean {
 }
 
 /**
- * Matches a live backend catalog product for ZUKO Lemon & Ginger, Cranberry,
- * or the Duo Pack while falling back cleanly to the active catalog SKUs.
+ * Matches a live backend catalog product for ZUKO Lemon & Ginger or ZUKO Cranberry
+ * while falling back cleanly to the active catalog SKUs.
  */
 export function findZukoCatalogProduct(
   liveProducts: ShowcaseProduct[],
@@ -74,10 +74,7 @@ export function findZukoCatalogProduct(
   if (kind === "lemon") {
     return (
       liveProducts.find(
-        (p) =>
-          p.slug.includes("lemon") ||
-          p.name.toLowerCase().includes("lemon") ||
-          p.slug.includes("citrus")
+        (p) => p.slug.includes("lemon") || p.name.toLowerCase().includes("lemon")
       ) ?? liveProducts[0]
     );
   }
@@ -85,10 +82,8 @@ export function findZukoCatalogProduct(
     return (
       liveProducts.find(
         (p) =>
-          p.slug.includes("cranberry") ||
-          p.name.toLowerCase().includes("cranberry") ||
-          p.slug.includes("cola")
-      ) ?? liveProducts[1]
+          p.slug.includes("cranberry") || p.name.toLowerCase().includes("cranberry")
+      ) ?? liveProducts[1] ?? liveProducts[0]
     );
   }
   return (
@@ -97,9 +92,7 @@ export function findZukoCatalogProduct(
         p.slug.includes("duo") ||
         p.name.toLowerCase().includes("duo") ||
         p.packQty > 1
-    ) ??
-    liveProducts[2] ??
-    liveProducts[0]
+    ) ?? liveProducts[0]
   );
 }
 
@@ -110,7 +103,16 @@ export function resolveZukoSku(
 ): string {
   const matched = findZukoCatalogProduct(liveProducts, kind);
   if (matched?.sku) return matched.sku;
-  if (kind === "cranberry") return "SOL-COL-250-01";
-  if (kind === "duo") return "SOL-CIT-250-06";
-  return "SOL-CIT-250-01";
+  if (kind === "cranberry") return "ZUK-CRN-300-01";
+  return "ZUK-LEM-300-01";
+}
+
+/** Resolves the pair of single-bottle SKUs for The ZUKO Duo Pack. */
+export function resolveZukoDuoSkus(
+  liveProducts: ShowcaseProduct[]
+): [string, string] {
+  return [
+    resolveZukoSku(liveProducts, "lemon"),
+    resolveZukoSku(liveProducts, "cranberry"),
+  ];
 }

@@ -49,7 +49,7 @@ export const brand = {
     headlineLine2: "EVERYDAY",
     headlineAccent: "Moment.",
     subcopy:
-      "Two signature craft sparkling beverages—zesty Nagpur Mandarin & Yuzu and Spiced Botanical Cola—bottled cold with real botanicals.",
+      "Two refreshing fiber beverages—ZUKO Lemon & Ginger and ZUKO Cranberry—bottled cold in glass with real botanicals.",
     primaryCta: { label: "Explore the Drinks", href: "#products" },
     secondaryCta: { label: "Our Story", href: "#story" },
   },

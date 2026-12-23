@@ -7,7 +7,7 @@ import { ShoppingBag } from "lucide-react";
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
-import { resolveZukoSku } from "@/lib/zuko-catalog";
+import { resolveZukoDuoSkus, resolveZukoSku } from "@/lib/zuko-catalog";
 
 export function ProductCatalogClient() {
   const [cartNotice, setCartNotice] = useState<string | null>(null);
@@ -16,8 +16,13 @@ export function ProductCatalogClient() {
   const liveProducts = useLiveCatalogProducts({ allowStaticFallback: false });
 
   const addMutation = useMutation({
-    mutationFn: ({ sku, qty }: { sku: string; qty: number }) =>
-      cartApi.addItem({ sku, qty }),
+    mutationFn: async (items: Array<{ sku: string; qty: number }>) => {
+      let latestCart = await cartApi.addItem(items[0]);
+      for (const entry of items.slice(1)) {
+        latestCart = await cartApi.addItem(entry);
+      }
+      return latestCart;
+    },
     onSuccess: (cart) => {
       setCartNotice(null);
       queryClient.setQueryData(queryKeys.cart, cart);
@@ -106,10 +111,9 @@ export function ProductCatalogClient() {
               type="button"
               disabled={addMutation.isPending}
               onClick={() =>
-                addMutation.mutate({
-                  sku: resolveZukoSku(liveProducts, "lemon"),
-                  qty: 1,
-                })
+                addMutation.mutate([
+                  { sku: resolveZukoSku(liveProducts, "lemon"), qty: 1 },
+                ])
               }
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
             >
@@ -167,10 +171,9 @@ export function ProductCatalogClient() {
               type="button"
               disabled={addMutation.isPending}
               onClick={() =>
-                addMutation.mutate({
-                  sku: resolveZukoSku(liveProducts, "cranberry"),
-                  qty: 1,
-                })
+                addMutation.mutate([
+                  { sku: resolveZukoSku(liveProducts, "cranberry"), qty: 1 },
+                ])
               }
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B93457] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
             >
@@ -230,10 +233,9 @@ export function ProductCatalogClient() {
                 type="button"
                 disabled={addMutation.isPending}
                 onClick={() =>
-                  addMutation.mutate({
-                    sku: resolveZukoSku(liveProducts, "duo"),
-                    qty: 1,
-                  })
+                  addMutation.mutate(
+                    resolveZukoDuoSkus(liveProducts).map((sku) => ({ sku, qty: 1 }))
+                  )
                 }
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60 sm:w-auto"
               >

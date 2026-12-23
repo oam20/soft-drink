@@ -1,4 +1,4 @@
-import { brand, brandAsset } from "./brand";
+import { brand } from "./brand";
 
 export interface ProductGalleryItem {
   src: string;
@@ -17,82 +17,54 @@ export interface ProductSkuMeta {
 }
 
 export const productSkuMeta: Record<string, ProductSkuMeta> = {
-  "prod-citrus-250": {
-    sku: "SOL-CIT-250-01",
+  "prod-zuko-lemon-ginger": {
+    sku: "ZUK-LEM-300-01",
     hsnCode: "22021010",
     gstRateBps: 1800,
-    weightGrams: 275,
-    netQuantity: "250 ml",
+    weightGrams: 540,
+    netQuantity: "300 ml Glass Bottle",
     shelfLife: "9 months from manufacture",
     gallery: [
-      { src: brandAsset("can-citrus.svg"), alt: "Citrus Spark 250 ml Slim Can", label: "Can" },
-      { src: brandAsset("hero-citrus-shoot.jpg"), alt: "Citrus Spark Chilled Pour", label: "Studio" },
-      { src: brandAsset("vision-lifestyle.jpg"), alt: "Citrus Spark Lifestyle Serve", label: "Serve" },
+      {
+        src: "/images/zuko/our-drinks/image_1.png",
+        alt: "ZUKO Lemon & Ginger 300 ml Glass Bottle",
+        label: "Bottle",
+      },
+      {
+        src: "/images/zuko/image_3.png",
+        alt: "Fresh lemon slices and ginger root infusion",
+        label: "Botanicals",
+      },
+      {
+        src: "/images/zuko/image_5.png",
+        alt: "Morning refreshment with ZUKO Lemon & Ginger",
+        label: "Serve",
+      },
     ],
   },
-  "prod-cola-250": {
-    sku: "SOL-COL-250-01",
+  "prod-zuko-cranberry": {
+    sku: "ZUK-CRN-300-01",
     hsnCode: "22021010",
     gstRateBps: 1800,
-    weightGrams: 275,
-    netQuantity: "250 ml",
+    weightGrams: 540,
+    netQuantity: "300 ml Glass Bottle",
     shelfLife: "9 months from manufacture",
     gallery: [
-      { src: brandAsset("can-cola.svg"), alt: "Botanical Cola 250 ml Slim Can", label: "Can" },
-      { src: brandAsset("hero-cola-shoot.jpg"), alt: "Botanical Cola Ice & Spices", label: "Studio" },
-      { src: brandAsset("vision-lifestyle.jpg"), alt: "Botanical Cola Table Serve", label: "Serve" },
-    ],
-  },
-  "prod-citrus-6pk": {
-    sku: "SOL-CIT-250-06",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 1680,
-    netQuantity: "6 × 250 ml (1.5 L)",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("pack-citrus-6.svg"), alt: "Citrus Spark 6-Pack Carton", label: "6-Pack" },
-      { src: brandAsset("can-citrus.svg"), alt: "Individual 250 ml Slim Can", label: "Single" },
-      { src: brandAsset("hero-citrus-shoot.jpg"), alt: "Chilled Citrus Spark", label: "Studio" },
-    ],
-  },
-  "prod-cola-6pk": {
-    sku: "SOL-COL-250-06",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 1680,
-    netQuantity: "6 × 250 ml (1.5 L)",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("pack-cola-6.svg"), alt: "Botanical Cola 6-Pack Carton", label: "6-Pack" },
-      { src: brandAsset("can-cola.svg"), alt: "Individual 250 ml Slim Can", label: "Single" },
-      { src: brandAsset("hero-cola-shoot.jpg"), alt: "Spiced Botanical Cola", label: "Studio" },
-    ],
-  },
-  "prod-citrus-600": {
-    sku: "SOL-CIT-600-01",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 920,
-    netQuantity: "600 ml Glass Bottle",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("bottle-citrus.svg"), alt: "Citrus Spark 600 ml Glass Reserve", label: "Bottle" },
-      { src: brandAsset("vision-lifestyle.jpg"), alt: "Glass Bottles Chilled on Stone", label: "Serve" },
-      { src: brandAsset("hero-citrus-shoot.jpg"), alt: "Citrus Burst", label: "Studio" },
-    ],
-  },
-  "prod-cola-24case": {
-    sku: "SOL-COL-250-24",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 6650,
-    netQuantity: "24 × 250 ml (6 L Party Case)",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("crate-pack.svg"), alt: "Botanical Cola 24-Can Party Case", label: "Case" },
-      { src: brandAsset("can-cola.svg"), alt: "250 ml Slim Can", label: "Can" },
-      { src: brandAsset("hero-cola-shoot.jpg"), alt: "Botanical Cola Glass Serve", label: "Studio" },
+      {
+        src: "/images/zuko/our-drinks/image_2.png",
+        alt: "ZUKO Cranberry 300 ml Glass Bottle",
+        label: "Bottle",
+      },
+      {
+        src: "/images/zuko/image_4.png",
+        alt: "Fresh cranberry clusters and botanicals",
+        label: "Botanicals",
+      },
+      {
+        src: "/images/zuko/image_6.png",
+        alt: "Afternoon refreshment with ZUKO Cranberry",
+        label: "Serve",
+      },
     ],
   },
 };
@@ -271,7 +243,7 @@ export interface NewsArticleDetail {
 export const newsArticleDetails: Record<string, NewsArticleDetail> = {
   "solara-debuts-two-signature-sparkling-drinks": {
     paragraphs: [
-      `${brand.name} launches across Mumbai, Bengaluru, and Delhi NCR with two distinct craft sparkling beverages built specifically for Indian palates: Citrus Spark and Botanical Cola.`,
+      `${brand.name} launches across Mumbai, Bengaluru, and Delhi NCR with two distinct functional fiber beverages built for everyday refreshment: ZUKO Lemon & Ginger and ZUKO Cranberry.`,
       "Rather than relying on synthetic flavor concentrates, our formulation studio worked directly with Nagpur mandarin growers and spice cooperatives to pair cold-pressed citrus oils and Malabar green cardamom with crisp micro-fine carbonation.",
       "Customers can explore and purchase single 250 ml cans, 6-pack chill cartons, 600 ml reserve glass bottles, and 24-can party cases directly online with transparent tax-inclusive INR pricing.",
     ],
@@ -317,7 +289,7 @@ export const newsArticleDetails: Record<string, NewsArticleDetail> = {
   "cafes-and-neighborhood-store-rollout": {
     paragraphs: [
       "Independent cafes, bakeries, restaurants, and neighborhood gourmet stores represent the heartbeat of Indian beverage discovery.",
-      "Our interactive Store Locator helps you search by Indian city, 6-digit pincode, or live location to find chilled Citrus Spark and Botanical Cola stocked nearest to your neighborhood.",
+      "Our interactive Store Locator helps you search by Indian city, 6-digit pincode, or live location to find chilled ZUKO Lemon & Ginger and ZUKO Cranberry stocked nearest to your neighborhood.",
       "Prefer doorstep convenience? Order chilled single cans, 6-packs, or 24-can party cases straight from our storefront with fast metro dispatch.",
     ],
     quote:

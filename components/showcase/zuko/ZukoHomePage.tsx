@@ -14,7 +14,7 @@ import {
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
-import { resolveZukoSku } from "@/lib/zuko-catalog";
+import { resolveZukoDuoSkus, resolveZukoSku } from "@/lib/zuko-catalog";
 import {
   ZukoFaqAccordion,
   type ZukoFaqEntry,
@@ -121,7 +121,14 @@ export function ZukoHomePage() {
   const liveProducts = useLiveCatalogProducts();
 
   const addMutation = useMutation({
-    mutationFn: (sku: string) => cartApi.addItem({ sku, qty: 1 }),
+    mutationFn: async (skus: string | string[]) => {
+      const list = Array.isArray(skus) ? skus : [skus];
+      let latestCart = await cartApi.addItem({ sku: list[0], qty: 1 });
+      for (const sku of list.slice(1)) {
+        latestCart = await cartApi.addItem({ sku, qty: 1 });
+      }
+      return latestCart;
+    },
     onSuccess: (cart) => {
       setCartNotice(null);
       queryClient.setQueryData(queryKeys.cart, cart);
@@ -581,7 +588,7 @@ export function ZukoHomePage() {
                 <button
                   type="button"
                   disabled={addMutation.isPending}
-                  onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "duo"))}
+                  onClick={() => addMutation.mutate(resolveZukoDuoSkus(liveProducts))}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
                 >
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />
