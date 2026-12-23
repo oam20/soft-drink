@@ -108,7 +108,7 @@ export function ZukoHomeFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#F4CE45]">
+                <Link href="/legal/shipping" className="hover:text-[#F4CE45]">
                   Shipping Information
                 </Link>
               </li>

@@ -3,13 +3,21 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, X, ArrowRight } from "lucide-react";
-import { formatINR, newsItems, showcaseProducts } from "@/config/showcase-data";
-import { siteConfig } from "@/config/site";
+import { Search, X } from "lucide-react";
+import { formatINR, showcaseProducts } from "@/config/showcase-data";
 import { useDemoStore } from "@/lib/demo-store";
 
+const ZUKO_SEARCH_PAGES = [
+  { id: "home", label: "Home", href: "/" },
+  { id: "products", label: "Our Drinks", href: "/products" },
+  { id: "about", label: "Our Story", href: "/about" },
+  { id: "why-fiber", label: "Why Fiber", href: "/why-fiber" },
+  { id: "track", label: "Track Order", href: "/orders/track" },
+  { id: "contact", label: "Contact", href: "/contact" },
+] as const;
+
 export function SearchModal() {
-  const { isSearchOpen, closeSearch, setQuickViewProduct } = useDemoStore();
+  const { isSearchOpen, closeSearch } = useDemoStore();
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -35,13 +43,7 @@ export function SearchModal() {
       p.tagline.toLowerCase().includes(q) ||
       p.variantLabel.toLowerCase().includes(q)
   );
-  const matchedNews = newsItems.filter(
-    (n) =>
-      !q ||
-      n.title.toLowerCase().includes(q) ||
-      n.category.toLowerCase().includes(q)
-  );
-  const matchedPages = siteConfig.nav.filter(
+  const matchedPages = ZUKO_SEARCH_PAGES.filter(
     (item) => !q || item.label.toLowerCase().includes(q)
   );
 
@@ -49,87 +51,64 @@ export function SearchModal() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Search products, news, and pages"
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-black/50 p-4 pt-16 backdrop-blur-xs sm:pt-24"
+      aria-label="Search ZUKO drinks and pages"
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#292723]/55 p-4 pt-16 backdrop-blur-xs sm:pt-24"
       onClick={closeSearch}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--brand-border)] bg-white shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-[32px] border border-[#CBC6BD]/60 bg-[#FFFDF8] text-[#292723] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[var(--brand-border)] px-5 py-3.5">
-          <Search className="h-5 w-5 text-zinc-400" />
+        <div className="flex items-center gap-3 border-b border-[#CBC6BD]/40 bg-[#FFF9EF] px-5 py-3.5">
+          <Search className="h-5 w-5 text-[#615E57]" aria-hidden="true" />
           <input
             type="search"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search drinks, packs, news, or pages..."
-            className="h-10 w-full bg-transparent text-base text-[var(--brand-ink)] placeholder:text-zinc-400 focus:outline-none"
+            placeholder="Search Lemon & Ginger, Cranberry, or pages..."
+            className="h-10 w-full bg-transparent font-zuko-body text-base text-[#292723] placeholder:text-[#7A776F] focus:outline-none"
           />
           <button
             type="button"
             onClick={closeSearch}
             aria-label="Close search"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-100"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#292723] transition-colors hover:bg-[#F4CE45]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="max-h-[65vh] space-y-6 overflow-y-auto p-5">
+        <div className="max-h-[65vh] space-y-6 overflow-y-auto p-6">
           {/* Products */}
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-ink-muted)]">
-              Products ({matchedProducts.length})
-            </p>
-            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {matchedProducts.slice(0, 4).map((product) => (
-                <button
-                  key={product.id}
-                  type="button"
-                  onClick={() => {
-                    closeSearch();
-                    setQuickViewProduct(product);
-                  }}
-                  className="flex min-h-[56px] items-center gap-3 rounded-2xl border border-[var(--brand-border)] p-2.5 text-left transition-colors hover:bg-[var(--brand-surface-alt)]"
-                >
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    width={40}
-                    height={50}
-                    className="h-11 w-9 shrink-0 object-contain"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-[var(--brand-ink)]">
-                      {product.name}
-                    </p>
-                    <p className="text-xs text-[var(--brand-ink-muted)]">
-                      {product.variantLabel} · {formatINR(product.pricePaise)}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* News */}
-          {matchedNews.length > 0 && (
+          {matchedProducts.length > 0 && (
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-ink-muted)]">
-                News & Dispatches
+              <p className="font-zuko-display text-[12px] font-bold uppercase tracking-wider text-[#615E57]">
+                Our Drinks ({matchedProducts.length})
               </p>
-              <div className="mt-2 space-y-1.5">
-                {matchedNews.map((item) => (
+              <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {matchedProducts.map((product) => (
                   <Link
-                    key={item.id}
-                    href="/#news"
+                    key={product.id}
+                    href={`/products/${product.slug}`}
                     onClick={closeSearch}
-                    className="flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[var(--brand-surface-alt)]"
+                    className="flex min-h-[60px] items-center gap-3 rounded-[20px] border border-[#CBC6BD]/50 bg-[#FFF9EF] p-3 text-left transition-colors hover:border-[#292723] hover:bg-[#F4CE45]/35"
                   >
-                    <span className="truncate pr-3">{item.title}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400" />
+                    <Image
+                      src={product.image}
+                      alt={product.name}
+                      width={44}
+                      height={56}
+                      className="h-12 w-10 shrink-0 rounded-[8px] object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-zuko-display text-sm font-bold text-[#292723]">
+                        {product.name}
+                      </p>
+                      <p className="font-zuko-body text-xs text-[#615E57]">
+                        {product.variantLabel} · {formatINR(product.pricePaise)}
+                      </p>
+                    </div>
                   </Link>
                 ))}
               </div>
@@ -139,8 +118,8 @@ export function SearchModal() {
           {/* Pages */}
           {matchedPages.length > 0 && (
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-ink-muted)]">
-                Sections & Pages
+              <p className="font-zuko-display text-[12px] font-bold uppercase tracking-wider text-[#615E57]">
+                Pages
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {matchedPages.map((page) => (
@@ -148,7 +127,7 @@ export function SearchModal() {
                     key={page.id}
                     href={page.href}
                     onClick={closeSearch}
-                    className="inline-flex min-h-[40px] items-center rounded-full border border-[var(--brand-border)] px-4 text-xs font-bold text-[var(--brand-ink)] hover:bg-[var(--brand-surface-alt)]"
+                    className="inline-flex min-h-[40px] items-center rounded-full border border-[#CBC6BD] bg-[#FFF9EF] px-4 font-zuko-display text-xs font-bold uppercase tracking-wider text-[#292723] transition-colors hover:bg-[#F4CE45]"
                   >
                     {page.label}
                   </Link>
@@ -157,13 +136,11 @@ export function SearchModal() {
             </div>
           )}
 
-          {matchedProducts.length === 0 &&
-            matchedNews.length === 0 &&
-            matchedPages.length === 0 && (
-              <p className="py-8 text-center text-sm text-[var(--brand-ink-muted)]">
-                No matches for &ldquo;{query}&rdquo;. Try &ldquo;Lemon&rdquo;, &ldquo;Cranberry&rdquo;, or &ldquo;Fiber&rdquo;.
-              </p>
-            )}
+          {matchedProducts.length === 0 && matchedPages.length === 0 && (
+            <p className="py-8 text-center font-zuko-body text-sm text-[#615E57]">
+              No matches for &ldquo;{query}&rdquo;. Try &ldquo;Lemon&rdquo;, &ldquo;Cranberry&rdquo;, or &ldquo;Why Fiber&rdquo;.
+            </p>
+          )}
         </div>
       </div>
     </div>
