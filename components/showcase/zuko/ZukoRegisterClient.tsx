@@ -7,6 +7,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { ApiProblemError, authApi, queryKeys } from "@/lib/api-client";
 
+function resolveSafeNextPath(fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  const candidate = new URLSearchParams(window.location.search).get("next");
+  if (candidate && candidate.startsWith("/") && !candidate.startsWith("//")) {
+    return candidate;
+  }
+  return fallback;
+}
+
 export function ZukoRegisterClient() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -22,7 +31,8 @@ export function ZukoRegisterClient() {
     mutationFn: authApi.register,
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.me, user);
-      router.push("/account");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+      router.push(resolveSafeNextPath("/account"));
     },
     onError: (err) => {
       setErrorMessage(

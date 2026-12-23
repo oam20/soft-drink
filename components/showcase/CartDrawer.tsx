@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
-import { ApiCartLine, cartApi, queryKeys } from "@/lib/api-client";
+import { ApiCartLine, authApi, cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { getZukoCartItemVisual, resolveZukoSku } from "@/lib/zuko-catalog";
@@ -16,6 +16,12 @@ export function CartDrawer() {
   const [drawerNotice, setDrawerNotice] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const liveProducts = useLiveCatalogProducts();
+
+  const meQuery = useQuery({
+    queryKey: queryKeys.me,
+    queryFn: authApi.me,
+    retry: false,
+  });
 
   const cartQuery = useQuery({
     queryKey: queryKeys.cart,
@@ -263,13 +269,23 @@ export function CartDrawer() {
 
           <div className="flex flex-col gap-2">
             {items.length > 0 ? (
-              <Link
-                href="/checkout"
-                onClick={closeCart}
-                className="w-full rounded-full bg-[#292723] px-8 py-4 text-center font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
-              >
-                Proceed to Checkout
-              </Link>
+              meQuery.data ? (
+                <Link
+                  href="/checkout"
+                  onClick={closeCart}
+                  className="w-full rounded-full bg-[#292723] px-8 py-4 text-center font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
+                >
+                  Proceed to Checkout
+                </Link>
+              ) : (
+                <Link
+                  href="/login?next=/checkout"
+                  onClick={closeCart}
+                  className="w-full rounded-full bg-[#292723] px-8 py-4 text-center font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
+                >
+                  Sign In to Order
+                </Link>
+              )
             ) : (
               <Link
                 href="/products"

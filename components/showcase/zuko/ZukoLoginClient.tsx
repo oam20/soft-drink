@@ -9,6 +9,15 @@ import { ApiProblemError, authApi, queryKeys } from "@/lib/api-client";
 
 type AuthMode = "password" | "otp" | "forgot";
 
+function resolveSafeNextPath(fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  const candidate = new URLSearchParams(window.location.search).get("next");
+  if (candidate && candidate.startsWith("/") && !candidate.startsWith("//")) {
+    return candidate;
+  }
+  return fallback;
+}
+
 export function ZukoLoginClient() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -29,7 +38,9 @@ export function ZukoLoginClient() {
     mutationFn: authApi.login,
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.me, user);
-      router.push(user.role === "admin" ? "/admin" : "/account");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+      const fallback = user.role === "admin" ? "/admin" : "/account";
+      router.push(user.role === "admin" ? "/admin" : resolveSafeNextPath(fallback));
     },
     onError: (err) => {
       setErrorMessage(
@@ -57,7 +68,9 @@ export function ZukoLoginClient() {
     mutationFn: authApi.verifyOtp,
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.me, user);
-      router.push(user.role === "admin" ? "/admin" : "/account");
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+      const fallback = user.role === "admin" ? "/admin" : "/account";
+      router.push(user.role === "admin" ? "/admin" : resolveSafeNextPath(fallback));
     },
     onError: (err) => {
       setErrorMessage(

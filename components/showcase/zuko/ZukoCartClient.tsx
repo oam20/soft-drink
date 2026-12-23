@@ -14,7 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
-import { cartApi, queryKeys } from "@/lib/api-client";
+import { authApi, cartApi, queryKeys } from "@/lib/api-client";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { getZukoCartItemVisual, resolveZukoSku } from "@/lib/zuko-catalog";
 
@@ -25,6 +25,12 @@ export function ZukoCartClient() {
 
   const queryClient = useQueryClient();
   const liveProducts = useLiveCatalogProducts();
+
+  const meQuery = useQuery({
+    queryKey: queryKeys.me,
+    queryFn: authApi.me,
+    retry: false,
+  });
 
   const cartQuery = useQuery({
     queryKey: queryKeys.cart,
@@ -366,12 +372,26 @@ export function ZukoCartClient() {
             </div>
 
             {items.length > 0 ? (
-              <Link
-                href="/checkout"
-                className="inline-flex w-full items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
-              >
-                Proceed to Checkout
-              </Link>
+              meQuery.data ? (
+                <Link
+                  href="/checkout"
+                  className="inline-flex w-full items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
+                >
+                  Proceed to Checkout
+                </Link>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Link
+                    href="/login?next=/checkout"
+                    className="inline-flex w-full items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
+                  >
+                    Sign In to Order
+                  </Link>
+                  <p className="text-center font-zuko-body text-[12px] leading-[18px] text-[#615E57]">
+                    Please sign in to place an order. Your bag stays saved.
+                  </p>
+                </div>
+              )
             ) : (
               <Link
                 href="/products"

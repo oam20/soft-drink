@@ -15,6 +15,7 @@ import {
 import {
   API_BASE_URL,
   ApiAddress,
+  ApiCart,
   ApiCheckoutResponse,
   ApiProblemError,
   authApi,
@@ -162,6 +163,19 @@ export function ZukoCheckoutClient() {
     onSuccess: (res) => {
       setError(null);
       setPendingCheckout(res);
+      queryClient.setQueryData<ApiCart>(queryKeys.cart, (prev) => ({
+        id: prev?.id ?? null,
+        items: [],
+        summary: {
+          subtotal_paise: 0,
+          discount_paise: 0,
+          shipping_paise: 0,
+          tax_included_paise: 0,
+          total_paise: 0,
+          free_shipping_remaining_paise: 49900,
+        },
+        warnings: [],
+      }));
       void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
 
       if (!res.is_mock_mode && typeof window !== "undefined" && window.Razorpay) {
@@ -252,7 +266,45 @@ export function ZukoCheckoutClient() {
               </div>
             )}
 
-            {pendingCheckout ? (
+            {meQuery.isLoading ? (
+              <section className="rounded-[32px] bg-[#FFFDF8] p-8 text-center">
+                <p className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
+                  Verifying your account...
+                </p>
+              </section>
+            ) : !meQuery.data ? (
+              <section
+                aria-label="Sign in required to order"
+                className="flex flex-col items-start gap-6 rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-8"
+              >
+                <span className="rounded-full bg-[#F4CE45] px-4 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723]">
+                  SIGN IN REQUIRED
+                </span>
+                <div className="flex flex-col gap-2">
+                  <h2 className="font-zuko-display text-[28px] font-extrabold uppercase leading-[32px] tracking-[-0.4px] text-[#292723]">
+                    SIGN IN TO PLACE YOUR ORDER
+                  </h2>
+                  <p className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
+                    Please sign in or create a ZUKO account before placing an order. Your bag
+                    items stay saved and will carry over automatically.
+                  </p>
+                </div>
+                <div className="flex w-full flex-col gap-3 sm:flex-row">
+                  <Link
+                    href="/login?next=/checkout"
+                    className="inline-flex flex-1 items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105"
+                  >
+                    Sign In to Checkout
+                  </Link>
+                  <Link
+                    href="/register?next=/checkout"
+                    className="inline-flex flex-1 items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-[#292723] transition-colors duration-150 hover:bg-[#292723] hover:text-white"
+                  >
+                    Create Account
+                  </Link>
+                </div>
+              </section>
+            ) : pendingCheckout ? (
               <section className="flex flex-col gap-6 rounded-[32px] bg-[#FFFDF8] p-8">
                 <div className="flex items-center justify-between gap-4">
                   <div>
@@ -376,15 +428,12 @@ export function ZukoCheckoutClient() {
 
                 {/* Step 1: Contact */}
                 <section className="flex flex-col gap-4 rounded-[32px] bg-[#FFFDF8] p-8">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-zuko-display text-[24px] font-bold uppercase leading-[30px] tracking-[-0.2px] text-[#292723]">
                       1. CONTACT
                     </h2>
-                    <span className="font-zuko-body text-[14px] leading-[20px] text-[#615E57]">
-                      Already have an account?{" "}
-                      <Link href="/login" className="text-[#292723] underline hover:text-[#B93457]">
-                        Sign in
-                      </Link>
+                    <span className="inline-flex items-center rounded-full bg-[#EDE5D8] px-3.5 py-1 font-zuko-display text-[12px] font-bold leading-[16px] text-[#292723]">
+                      Signed in as {meQuery.data.email}
                     </span>
                   </div>
 
