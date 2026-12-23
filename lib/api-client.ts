@@ -338,7 +338,40 @@ export interface ApiShipment {
   delivered_at: string | null;
 }
 
+export interface ApiOrderRefund {
+  id: string;
+  amount_paise: number;
+  reason: string | null;
+  status: string;
+  provider_refund_id: string | null;
+  created_at: string;
+}
+
+export interface ApiReturnRequest {
+  id: string;
+  reason_code: string;
+  reason_label: string;
+  reason_note: string | null;
+  requested_amount_paise: number;
+  status: "requested" | "approved" | "rejected" | "refunded" | string;
+  resolution_note: string | null;
+  restock: boolean;
+  refund_id: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface ApiAdminReturnRequest extends ApiReturnRequest {
+  order_no: string;
+  order_status: string;
+  order_total_paise: number;
+  customer_email: string;
+}
+
 export interface ApiOrderDetail extends ApiOrderSummary {
+  payment_method?: string;
+  delivered_at?: string | null;
+  can_request_return?: boolean;
   contact_email: string;
   contact_phone: string;
   shipping_address: Omit<ApiAddress, "id">;
@@ -355,6 +388,9 @@ export interface ApiOrderDetail extends ApiOrderSummary {
     at: string;
   }>;
   shipments: ApiShipment[];
+  refunded_paise?: number;
+  refunds?: ApiOrderRefund[];
+  return_requests?: ApiReturnRequest[];
   invoice_no: string | null;
   invoice_available: boolean;
 }
@@ -821,7 +857,10 @@ export const adminApi = {
     apiRequest<ApiOrderDetail>(`/admin/orders/${encodeURIComponent(orderNo)}`, {
       requiresCsrf: false,
     }),
-  transitionOrderStatus: (orderNo: string, payload: { to_status: string; note?: string }) =>
+  transitionOrderStatus: (
+    orderNo: string,
+    payload: { to_status: string; note?: string; restock?: boolean },
+  ) =>
     apiRequest<ApiOrderDetail>(`/admin/orders/${encodeURIComponent(orderNo)}/status`, {
       method: "POST",
       body: payload,
@@ -839,6 +878,26 @@ export const adminApi = {
       `/admin/orders/${encodeURIComponent(orderNo)}/refund`,
       { method: "POST", body: payload },
     ),
+  listReturns: (status?: string) => {
+    const sp = new URLSearchParams({ page: "1", page_size: "50" });
+    if (status) sp.set("status", status);
+    return apiRequest<{ data: ApiAdminReturnRequest[] }>(`/admin/returns?${sp.toString()}`, {
+      requiresCsrf: false,
+    });
+  },
+  resolveReturn: (
+    requestId: string,
+    payload: {
+      action: "approve_and_refund" | "reject";
+      resolution_note?: string;
+      restock?: boolean;
+      amount_paise?: number;
+    },
+  ) =>
+    apiRequest<ApiOrderDetail>(`/admin/returns/${encodeURIComponent(requestId)}/resolve`, {
+      method: "POST",
+      body: payload,
+    }),
 };
 
 export const cartApi = {
@@ -909,6 +968,18 @@ export const ordersApi = {
   getInvoice: (orderNo: string) =>
     apiRequest<ApiInvoiceData>(`/orders/${encodeURIComponent(orderNo)}/invoice`, {
       requiresCsrf: false,
+    }),
+  requestReturn: (
+    orderNo: string,
+    payload: {
+      reason_code: "damaged_bottle" | "wrong_item" | "missing_item" | "quality_issue" | "other";
+      reason_note?: string;
+      requested_amount_paise?: number;
+    },
+  ) =>
+    apiRequest<ApiOrderDetail>(`/orders/${encodeURIComponent(orderNo)}/return-request`, {
+      method: "POST",
+      body: payload,
     }),
   trackGuest: (payload: { order_no: string; contact: string }) =>
     apiRequest<ApiOrderDetail>("/orders/track", {

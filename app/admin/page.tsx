@@ -125,6 +125,7 @@ export default function AdminDashboardPage() {
   const [shipAwb, setShipAwb] = useState("");
   const [refundAmountRupees, setRefundAmountRupees] = useState("");
   const [refundReason, setRefundReason] = useState("Admin initiated refund");
+  const [restockOnCancel, setRestockOnCancel] = useState(true);
 
   const meQuery = useQuery({
     queryKey: queryKeys.me,
@@ -224,8 +225,15 @@ export default function AdminDashboardPage() {
   };
 
   const orderStatusMutation = useMutation({
-    mutationFn: ({ orderNo, to_status }: { orderNo: string; to_status: string }) =>
-      adminApi.transitionOrderStatus(orderNo, { to_status }),
+    mutationFn: ({
+      orderNo,
+      to_status,
+      restock,
+    }: {
+      orderNo: string;
+      to_status: string;
+      restock?: boolean;
+    }) => adminApi.transitionOrderStatus(orderNo, { to_status, restock }),
     onSuccess: async (updated) => {
       setNotice(`Order ${updated.order_no} moved to ${updated.status}.`);
       setError(null);
@@ -279,6 +287,37 @@ export default function AdminDashboardPage() {
     },
     onError: (err) => {
       setError(err instanceof ApiProblemError ? err.message : "Refund failed.");
+    },
+  });
+
+  const resolveReturnMutation = useMutation({
+    mutationFn: ({
+      requestId,
+      action,
+      restock,
+      resolution_note,
+    }: {
+      requestId: string;
+      action: "approve_and_refund" | "reject";
+      restock?: boolean;
+      resolution_note?: string;
+    }) =>
+      adminApi.resolveReturn(requestId, {
+        action,
+        restock: Boolean(restock),
+        resolution_note,
+      }),
+    onSuccess: async (_updated, vars) => {
+      setNotice(
+        vars.action === "approve_and_refund"
+          ? "Return request approved and refund processed."
+          : "Return request rejected."
+      );
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setError(err instanceof ApiProblemError ? err.message : "Return resolution failed.");
     },
   });
 
@@ -2631,34 +2670,166 @@ export default function AdminDashboardPage() {
                   )}
                   {(orderDetailQuery.data.status === "paid" ||
                     orderDetailQuery.data.status === "processing") && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        orderStatusMutation.mutate({
-                          orderNo: orderDetailQuery.data!.order_no,
-                          to_status: "cancelled",
-                        })
-                      }
-                      className="min-h-[36px] rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                    >
-                      Cancel Order
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={restockOnCancel}
+                          onChange={(e) => setRestockOnCancel(e.target.checked)}
+                          className="h-3.5 w-3.5 rounded border-slate-300"
+                        />
+                        <span>Restock on cancel</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          orderStatusMutation.mutate({
+                            orderNo: orderDetailQuery.data!.order_no,
+                            to_status: "cancelled",
+                            restock: restockOnCancel,
+                          })
+                        }
+                        className="min-h-[36px] rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                      >
+                        Cancel Order
+                      </button>
+                    </div>
                   )}
                 </div>
+
+                {/* Customer Return / Refund Requests */}
+                {(orderDetailQuery.data.return_requests?.length ?? 0) > 0 && (
+                  <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/50 p-3.5 text-xs">
+                    <p className="font-bold text-amber-950">
+                      Customer Return / Refund Requests (
+                      {orderDetailQuery.data.return_requests!.length})
+                    </p>
+                    {orderDetailQuery.data.return_requests!.map((rr) => (
+                      <div
+                        key={rr.id}
+                        className="space-y-2 rounded-lg border border-amber-200/80 bg-white p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="font-bold text-slate-900">
+                              {rr.reason_label} · {formatINR(rr.requested_amount_paise)}
+                            </p>
+                            {rr.reason_note && (
+                              <p className="mt-0.5 text-[11px] text-slate-600">{rr.reason_note}</p>
+                            )}
+                            <p className="mt-0.5 text-[10px] text-slate-400">
+                              Submitted {new Date(rr.created_at).toLocaleString("en-IN")}
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                              rr.status === "refunded"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : rr.status === "rejected"
+                                  ? "bg-rose-100 text-rose-800"
+                                  : "bg-amber-100 text-amber-900"
+                            }`}
+                          >
+                            {rr.status}
+                          </span>
+                        </div>
+
+                        {rr.status === "requested" && (
+                          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+                            {isAdmin && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={resolveReturnMutation.isPending}
+                                  onClick={() =>
+                                    resolveReturnMutation.mutate({
+                                      requestId: rr.id,
+                                      action: "approve_and_refund",
+                                      restock: false,
+                                      resolution_note: `Approved (${rr.reason_label})`,
+                                    })
+                                  }
+                                  className="min-h-[32px] rounded-lg bg-emerald-700 px-3 text-[11px] font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                                >
+                                  Approve &amp; Refund
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={resolveReturnMutation.isPending}
+                                  onClick={() =>
+                                    resolveReturnMutation.mutate({
+                                      requestId: rr.id,
+                                      action: "approve_and_refund",
+                                      restock: true,
+                                      resolution_note: `Approved & restocked (${rr.reason_label})`,
+                                    })
+                                  }
+                                  className="min-h-[32px] rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                                >
+                                  Approve, Refund &amp; Restock
+                                </button>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              disabled={resolveReturnMutation.isPending}
+                              onClick={() =>
+                                resolveReturnMutation.mutate({
+                                  requestId: rr.id,
+                                  action: "reject",
+                                  resolution_note: "Rejected after order review",
+                                })
+                              }
+                              className="min-h-[32px] rounded-lg border border-rose-200 bg-white px-3 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Existing Refunds Summary */}
+                {(orderDetailQuery.data.refunds?.length ?? 0) > 0 && (
+                  <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                    <p className="font-bold text-slate-800">
+                      Refunded so far:{" "}
+                      {formatINR(orderDetailQuery.data.refunded_paise ?? 0)}
+                    </p>
+                    {orderDetailQuery.data.refunds!.map((r) => (
+                      <div key={r.id} className="flex justify-between text-[11px] text-slate-600">
+                        <span>{r.reason || r.provider_refund_id || "Refund"}</span>
+                        <span className="font-mono font-semibold text-rose-700">
+                          −{formatINR(r.amount_paise)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Partial or Full Refund Form */}
                 {isAdmin &&
                   (orderDetailQuery.data.payment_status === "captured" ||
+                    orderDetailQuery.data.payment_status === "partially_refunded" ||
                     orderDetailQuery.data.payment_status === "paid") &&
-                  orderDetailQuery.data.status !== "refunded" && (
+                  orderDetailQuery.data.total_paise -
+                    (orderDetailQuery.data.refunded_paise ?? 0) >
+                    0 && (
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
+                        const remainingPaise =
+                          orderDetailQuery.data!.total_paise -
+                          (orderDetailQuery.data!.refunded_paise ?? 0);
                         const parsed = refundAmountRupees.trim()
                           ? Math.round(Number(refundAmountRupees) * 100)
-                          : orderDetailQuery.data!.total_paise;
-                        if (!Number.isFinite(parsed) || parsed <= 0) {
-                          setError("Enter a valid positive refund amount.");
+                          : remainingPaise;
+                        if (!Number.isFinite(parsed) || parsed <= 0 || parsed > remainingPaise) {
+                          setError(
+                            `Enter a refund amount between ₹1 and ${formatINR(remainingPaise)}.`,
+                          );
                           return;
                         }
                         refundMutation.mutate({
@@ -2671,20 +2842,33 @@ export default function AdminDashboardPage() {
                     >
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-bold text-rose-900">
-                          Issue Refund (Max {formatINR(orderDetailQuery.data.total_paise)})
+                          Issue Refund (Remaining{" "}
+                          {formatINR(
+                            orderDetailQuery.data.total_paise -
+                              (orderDetailQuery.data.refunded_paise ?? 0),
+                          )}
+                          )
                         </p>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
                         <div>
                           <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                            Amount (₹) — blank = full
+                            Amount (₹) — blank = remaining
                           </label>
                           <input
                             type="number"
                             min={1}
-                            max={orderDetailQuery.data.total_paise / 100}
+                            max={
+                              (orderDetailQuery.data.total_paise -
+                                (orderDetailQuery.data.refunded_paise ?? 0)) /
+                              100
+                            }
                             step="1"
-                            placeholder={String(orderDetailQuery.data.total_paise / 100)}
+                            placeholder={String(
+                              (orderDetailQuery.data.total_paise -
+                                (orderDetailQuery.data.refunded_paise ?? 0)) /
+                                100,
+                            )}
                             value={refundAmountRupees}
                             onChange={(e) => setRefundAmountRupees(e.target.value)}
                             className="min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
