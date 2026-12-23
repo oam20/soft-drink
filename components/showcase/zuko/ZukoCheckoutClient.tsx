@@ -2,7 +2,6 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,6 +24,7 @@ import {
 } from "@/lib/api-client";
 import { formatINR } from "@/config/showcase-data";
 import { getZukoCartItemVisual } from "@/lib/zuko-catalog";
+import { useRequireAuth } from "@/lib/use-auth-guard";
 
 declare global {
   interface Window {
@@ -66,35 +66,45 @@ export function ZukoCheckoutClient() {
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
   const [pinStatus, setPinStatus] = useState<string | null>(null);
 
-  const meQuery = useQuery({
-    queryKey: queryKeys.me,
-    queryFn: authApi.me,
-    retry: false,
-  });
+  const { user: signedInUser, isChecking: isCheckingAuth } =
+    useRequireAuth("/checkout");
 
   const addressesQuery = useQuery({
     queryKey: queryKeys.addresses,
     queryFn: authApi.listAddresses,
-    enabled: Boolean(meQuery.data),
+    enabled: Boolean(signedInUser),
     retry: false,
   });
 
   const cartQuery = useQuery({
     queryKey: queryKeys.cart,
     queryFn: cartApi.get,
+    enabled: Boolean(signedInUser),
     retry: false,
   });
 
   // Prefill contact details if signed in
   useEffect(() => {
-    if (meQuery.data) {
-      setEmail((prev) => prev || meQuery.data!.email);
-      setPhone((prev) => prev || meQuery.data!.phone || "");
-      const parts = (meQuery.data.full_name || "").trim().split(/\s+/);
+    if (signedInUser) {
+      setEmail((prev) => prev || signedInUser.email);
+      setPhone((prev) => prev || signedInUser.phone || "");
+      const parts = (signedInUser.full_name || "").trim().split(/\s+/);
       if (parts[0]) setFirstName((prev) => prev || parts[0]);
       if (parts.length > 1) setLastName((prev) => prev || parts.slice(1).join(" "));
     }
-  }, [meQuery.data]);
+  }, [signedInUser]);
+
+  // Prevent accessing empty checkout manually by redirecting back to the bag
+  useEffect(() => {
+    if (
+      signedInUser &&
+      !cartQuery.isLoading &&
+      (cartQuery.data?.items.length ?? 0) === 0 &&
+      !pendingCheckout
+    ) {
+      router.replace("/cart");
+    }
+  }, [signedInUser, cartQuery.isLoading, cartQuery.data, pendingCheckout, router]);
 
   const applySavedAddress = (addr: ApiAddress) => {
     const parts = addr.full_name.trim().split(/\s+/);
@@ -266,43 +276,13 @@ export function ZukoCheckoutClient() {
               </div>
             )}
 
-            {meQuery.isLoading ? (
+            {isCheckingAuth ||
+            !signedInUser ||
+            (!pendingCheckout && (cartQuery.isLoading || items.length === 0)) ? (
               <section className="rounded-[32px] bg-[#FFFDF8] p-8 text-center">
                 <p className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
-                  Verifying your account...
+                  Verifying checkout access...
                 </p>
-              </section>
-            ) : !meQuery.data ? (
-              <section
-                aria-label="Sign in required to order"
-                className="flex flex-col items-start gap-6 rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-8"
-              >
-                <span className="rounded-full bg-[#F4CE45] px-4 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723]">
-                  SIGN IN REQUIRED
-                </span>
-                <div className="flex flex-col gap-2">
-                  <h2 className="font-zuko-display text-[28px] font-extrabold uppercase leading-[32px] tracking-[-0.4px] text-[#292723]">
-                    SIGN IN TO PLACE YOUR ORDER
-                  </h2>
-                  <p className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
-                    Please sign in or create a ZUKO account before placing an order. Your bag
-                    items stay saved and will carry over automatically.
-                  </p>
-                </div>
-                <div className="flex w-full flex-col gap-3 sm:flex-row">
-                  <Link
-                    href="/login?next=/checkout"
-                    className="inline-flex flex-1 items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105"
-                  >
-                    Sign In to Checkout
-                  </Link>
-                  <Link
-                    href="/register?next=/checkout"
-                    className="inline-flex flex-1 items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-[#292723] transition-colors duration-150 hover:bg-[#292723] hover:text-white"
-                  >
-                    Create Account
-                  </Link>
-                </div>
               </section>
             ) : pendingCheckout ? (
               <section className="flex flex-col gap-6 rounded-[32px] bg-[#FFFDF8] p-8">
@@ -433,7 +413,7 @@ export function ZukoCheckoutClient() {
                       1. CONTACT
                     </h2>
                     <span className="inline-flex items-center rounded-full bg-[#EDE5D8] px-3.5 py-1 font-zuko-display text-[12px] font-bold leading-[16px] text-[#292723]">
-                      Signed in as {meQuery.data.email}
+                      Signed in as {signedInUser.email}
                     </span>
                   </div>
 

@@ -7,8 +7,10 @@ import { ArrowRight, PackageSearch, Truck } from "lucide-react";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
 import { ApiOrderDetail, ApiProblemError, ordersApi } from "@/lib/api-client";
 import { formatINR } from "@/config/showcase-data";
+import { useRequireAuth } from "@/lib/use-auth-guard";
 
 export function GuestOrderTrackClient() {
+  const { isChecking } = useRequireAuth();
   const [orderNo, setOrderNo] = useState("");
   const [contact, setContact] = useState("");
   const [trackedOrder, setTrackedOrder] = useState<ApiOrderDetail | null>(null);
@@ -36,6 +38,22 @@ export function GuestOrderTrackClient() {
     trackMutation.mutate({ order_no: orderNo.trim(), contact: contact.trim() });
   };
 
+  if (isChecking) {
+    return (
+      <ShowcaseShell>
+        <div className="flex-1 bg-[#FFF9EF] py-12 font-zuko-body text-[#292723] lg:py-[72px]">
+          <div className="mx-auto max-w-3xl px-5 lg:px-16">
+            <div className="rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-8 text-center">
+              <p className="font-zuko-body text-[16px] font-semibold text-[#615E57]">
+                Verifying your session...
+              </p>
+            </div>
+          </div>
+        </div>
+      </ShowcaseShell>
+    );
+  }
+
   return (
     <ShowcaseShell>
       <div className="flex-1 bg-[#FFF9EF] py-12 font-zuko-body text-[#292723] lg:py-[72px]">
@@ -43,7 +61,7 @@ export function GuestOrderTrackClient() {
           <div className="rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-8 sm:p-10">
             <span className="inline-flex items-center gap-2 rounded-full bg-[#F4CE45] px-4 py-1 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723]">
               <PackageSearch className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>GUEST ORDER TRACKING</span>
+              <span>ORDER TRACKING</span>
             </span>
             <h1 className="mt-4 font-zuko-display text-[30px] font-extrabold uppercase leading-[34px] tracking-[-0.5px] text-[#292723] lg:text-[44px] lg:leading-[48px]">
               TRACK YOUR ORDER.

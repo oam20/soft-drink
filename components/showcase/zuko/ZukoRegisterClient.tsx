@@ -6,19 +6,15 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { ApiProblemError, authApi, queryKeys } from "@/lib/api-client";
-
-function resolveSafeNextPath(fallback: string): string {
-  if (typeof window === "undefined") return fallback;
-  const candidate = new URLSearchParams(window.location.search).get("next");
-  if (candidate && candidate.startsWith("/") && !candidate.startsWith("//")) {
-    return candidate;
-  }
-  return fallback;
-}
+import {
+  resolveSafeNextPath,
+  useRedirectIfAuthenticated,
+} from "@/lib/use-auth-guard";
 
 export function ZukoRegisterClient() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { isChecking } = useRedirectIfAuthenticated("/account");
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -55,6 +51,18 @@ export function ZukoRegisterClient() {
       password,
     });
   };
+
+  if (isChecking) {
+    return (
+      <div className="flex flex-1 items-center justify-center bg-[#FFF9EF] px-5 py-12 font-zuko-body text-[#292723] lg:py-[72px]">
+        <div className="w-full max-w-lg rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-8 text-center">
+          <p className="font-zuko-body text-[16px] font-semibold text-[#615E57]">
+            Checking your session...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-1 items-center justify-center bg-[#FFF9EF] px-5 py-12 font-zuko-body text-[#292723] lg:py-[72px]">

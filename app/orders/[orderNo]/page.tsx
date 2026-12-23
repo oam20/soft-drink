@@ -3,7 +3,6 @@
 import { use, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -17,6 +16,7 @@ import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
 import { ApiProblemError, ordersApi, queryKeys } from "@/lib/api-client";
 import { formatINR } from "@/config/showcase-data";
 import { getZukoCartItemVisual } from "@/lib/zuko-catalog";
+import { useRequireAuth } from "@/lib/use-auth-guard";
 
 export default function OrderDetailPage({
   params,
@@ -24,28 +24,16 @@ export default function OrderDetailPage({
   params: Promise<{ orderNo: string }>;
 }) {
   const { orderNo } = use(params);
-  const searchParams = useSearchParams();
-  const contactHint = searchParams.get("contact") || "";
   const queryClient = useQueryClient();
+  const { user, isChecking } = useRequireAuth(`/orders/${orderNo}`);
 
   const [showInvoice, setShowInvoice] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const orderQuery = useQuery({
     queryKey: queryKeys.orderDetail(orderNo),
-    queryFn: async () => {
-      try {
-        return await ordersApi.getMine(orderNo);
-      } catch (err) {
-        if (contactHint && err instanceof ApiProblemError && err.status === 401) {
-          return await ordersApi.trackGuest({
-            order_no: orderNo,
-            contact: contactHint,
-          });
-        }
-        throw err;
-      }
-    },
+    queryFn: () => ordersApi.getMine(orderNo),
+    enabled: Boolean(user),
   });
 
   const cancelMutation = useMutation({
@@ -67,10 +55,10 @@ export default function OrderDetailPage({
     <ShowcaseShell>
       <div className="flex-1 bg-[#FFF9EF] py-12 font-zuko-body text-[#292723] lg:py-[72px]">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 lg:px-16">
-          {orderQuery.isLoading ? (
+          {isChecking || orderQuery.isLoading ? (
             <div className="rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-10 text-center">
               <p className="font-zuko-body text-[16px] font-semibold text-[#615E57]">
-                Loading order {orderNo}...
+                {isChecking ? "Verifying your session..." : `Loading order ${orderNo}...`}
               </p>
             </div>
           ) : !order ? (

@@ -4,9 +4,10 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, MapPin, Plus, ShieldCheck, Trash2, User } from "lucide-react";
+import { LogOut, MapPin, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { ApiProblemError, authApi, ordersApi, queryKeys } from "@/lib/api-client";
 import { formatINR } from "@/config/showcase-data";
+import { useRequireAuth } from "@/lib/use-auth-guard";
 
 export function ZukoAccountClient() {
   const router = useRouter();
@@ -25,19 +26,14 @@ export function ZukoAccountClient() {
   const [addrStateCode, setAddrStateCode] = useState("27");
   const [addrPin, setAddrPin] = useState("400051");
 
-  const meQuery = useQuery({
-    queryKey: queryKeys.me,
-    queryFn: authApi.me,
-  });
-
-  const user = meQuery.data ?? null;
+  const { user, isChecking, nonAuthError } = useRequireAuth("/account");
 
   useEffect(() => {
-    if (meQuery.data) {
-      setFullName(meQuery.data.full_name);
-      setPhone(meQuery.data.phone || "");
+    if (user) {
+      setFullName(user.full_name);
+      setPhone(user.phone || "");
     }
-  }, [meQuery.data]);
+  }, [user]);
 
   const addressesQuery = useQuery({
     queryKey: queryKeys.addresses,
@@ -53,11 +49,6 @@ export function ZukoAccountClient() {
 
   const orders = ordersQuery.data?.data ?? [];
   const addresses = addressesQuery.data ?? [];
-  const loading = meQuery.isLoading;
-  const authError =
-    meQuery.error instanceof ApiProblemError && meQuery.error.status !== 401
-      ? meQuery.error.message
-      : null;
 
   const profileMutation = useMutation({
     mutationFn: authApi.updateProfile,
@@ -97,9 +88,11 @@ export function ZukoAccountClient() {
   const logoutMutation = useMutation({
     mutationFn: authApi.logout,
     onSettled: () => {
-      queryClient.removeQueries({ queryKey: ["auth"] });
+      queryClient.setQueryData(queryKeys.me, null);
+      queryClient.removeQueries({ queryKey: queryKeys.addresses });
+      queryClient.removeQueries({ queryKey: queryKeys.orders });
       queryClient.removeQueries({ queryKey: ["admin"] });
-      router.push("/login");
+      router.replace("/login");
     },
   });
 
@@ -133,39 +126,11 @@ export function ZukoAccountClient() {
   return (
     <div className="flex-1 bg-[#FFF9EF] py-12 font-zuko-body text-[#292723] lg:py-[72px]">
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 lg:px-16">
-        {loading ? (
+        {isChecking || !user ? (
           <div className="rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-10 text-center">
             <p className="font-zuko-body text-[16px] font-semibold text-[#615E57]">
-              Loading account...
+              {nonAuthError || "Verifying your account..."}
             </p>
-          </div>
-        ) : !user ? (
-          <div className="mx-auto flex max-w-xl flex-col items-center rounded-[32px] border border-[#CBC6BD]/40 bg-[#FFFDF8] p-8 text-center sm:p-12">
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#F4CE45] text-[#292723]">
-              <User className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <h1 className="mt-5 font-zuko-display text-[28px] font-extrabold uppercase leading-[32px] text-[#292723]">
-              Sign in to manage your account
-            </h1>
-            <p className="mt-3 font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
-              {error ||
-                authError ||
-                "View your saved delivery addresses, profile details, and order history."}
-            </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link
-                href="/login"
-                className="inline-flex min-h-[48px] items-center rounded-full bg-[#292723] px-7 py-3 font-zuko-display text-[13px] font-bold uppercase tracking-[0.8px] text-white transition-transform hover:scale-105"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex min-h-[48px] items-center rounded-full border-2 border-[#292723] bg-transparent px-7 py-3 font-zuko-display text-[13px] font-bold uppercase tracking-[0.8px] text-[#292723] transition-colors hover:bg-[#292723] hover:text-white"
-              >
-                Create Account
-              </Link>
-            </div>
           </div>
         ) : (
           <>
