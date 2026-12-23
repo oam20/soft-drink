@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Activity,
   Boxes,
+  CreditCard,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Users,
   X,
 } from "lucide-react";
@@ -29,6 +31,8 @@ export type AdminTabId =
   | "users"
   | "messages"
   | "pincodes"
+  | "settings"
+  | "logs"
   | "audit";
 
 const NAV_ITEMS: Array<{
@@ -43,12 +47,15 @@ const NAV_ITEMS: Array<{
   { id: "users", label: "Users & Access", icon: Users },
   { id: "messages", label: "Inquiries & Routing", icon: MessageSquare },
   { id: "pincodes", label: "Pincodes & Delivery", icon: MapPin },
+  { id: "settings", label: "Store Settings", icon: SlidersHorizontal },
+  { id: "logs", label: "Payments & Emails", icon: CreditCard },
   { id: "audit", label: "Audit Log", icon: Activity },
 ];
 
 interface AdminShellProps {
   user: ApiUser;
   activeTab: AdminTabId;
+  visibleTabs?: AdminTabId[];
   onSelectTab: (tab: AdminTabId) => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -61,6 +68,7 @@ interface AdminShellProps {
 export function AdminShell({
   user,
   activeTab,
+  visibleTabs,
   onSelectTab,
   searchQuery,
   onSearchChange,
@@ -71,8 +79,12 @@ export function AdminShell({
 }: AdminShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const navItems = visibleTabs
+    ? NAV_ITEMS.filter((item) => visibleTabs.includes(item.id))
+    : NAV_ITEMS;
+
   const activeLabel =
-    NAV_ITEMS.find((item) => item.id === activeTab)?.label ?? "Overview";
+    navItems.find((item) => item.id === activeTab)?.label ?? "Overview";
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[#0B0D12] text-slate-200">
@@ -105,7 +117,7 @@ export function AdminShell({
 
         {/* Navigation Links */}
         <nav aria-label="Admin sections" className="space-y-1 p-3">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (

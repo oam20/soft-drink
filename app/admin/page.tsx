@@ -29,8 +29,10 @@ import {
   X,
 } from "lucide-react";
 import { AdminShell, type AdminTabId } from "@/components/admin/AdminShell";
+import { AdminLogsTab } from "@/components/admin/AdminLogsTab";
 import { AdminMessagesTab } from "@/components/admin/AdminMessagesTab";
 import { AdminPincodesTab } from "@/components/admin/AdminPincodesTab";
+import { AdminSettingsTab } from "@/components/admin/AdminSettingsTab";
 import { AdminUsersTab } from "@/components/admin/AdminUsersTab";
 import {
   ApiProblemError,
@@ -121,6 +123,8 @@ export default function AdminDashboardPage() {
   const [selectedOrderNo, setSelectedOrderNo] = useState<string | null>(null);
   const [shipCarrier, setShipCarrier] = useState("BlueDart Cold");
   const [shipAwb, setShipAwb] = useState("");
+  const [refundAmountRupees, setRefundAmountRupees] = useState("");
+  const [refundReason, setRefundReason] = useState("Admin initiated refund");
 
   const meQuery = useQuery({
     queryKey: queryKeys.me,
@@ -129,11 +133,39 @@ export default function AdminDashboardPage() {
 
   const user = meQuery.data ?? null;
   const isAdmin = user?.role === "admin";
+  const canAccessConsole = user?.role === "admin" || user?.role === "ops_staff";
+
+  const capabilitiesQuery = useQuery({
+    queryKey: queryKeys.adminCapabilities,
+    queryFn: adminApi.capabilities,
+    enabled: canAccessConsole,
+  });
+
+  const visibleTabs = useMemo<AdminTabId[]>(() => {
+    const serverNav = capabilitiesQuery.data?.navigation?.map(
+      (n) => n.id as AdminTabId,
+    );
+    if (serverNav && serverNav.length > 0) return serverNav;
+    return isAdmin
+      ? [
+          "overview",
+          "orders",
+          "catalog",
+          "inventory",
+          "users",
+          "messages",
+          "pincodes",
+          "settings",
+          "logs",
+          "audit",
+        ]
+      : ["overview", "orders", "inventory", "messages"];
+  }, [capabilitiesQuery.data, isAdmin]);
 
   const summaryQuery = useQuery({
     queryKey: queryKeys.adminSummary,
     queryFn: adminApi.summary,
-    enabled: isAdmin,
+    enabled: canAccessConsole,
   });
 
   const productsQuery = useQuery({
@@ -151,7 +183,7 @@ export default function AdminDashboardPage() {
   const inventoryMovementsQuery = useQuery({
     queryKey: queryKeys.adminInventoryMovements(searchQuery || undefined),
     queryFn: () => adminApi.listInventoryMovements(searchQuery || undefined),
-    enabled: isAdmin && activeTab === "inventory",
+    enabled: canAccessConsole && activeTab === "inventory",
   });
 
   const ordersQuery = useQuery({
@@ -161,13 +193,13 @@ export default function AdminDashboardPage() {
         status: orderStatusFilter || undefined,
         q: searchQuery || undefined,
       }),
-    enabled: isAdmin,
+    enabled: canAccessConsole,
   });
 
   const orderDetailQuery = useQuery({
     queryKey: queryKeys.adminOrderDetail(selectedOrderNo || ""),
     queryFn: () => adminApi.getOrder(selectedOrderNo!),
-    enabled: Boolean(isAdmin && selectedOrderNo),
+    enabled: Boolean(canAccessConsole && selectedOrderNo),
   });
 
   const invalidateAdmin = async () => {
@@ -184,6 +216,9 @@ export default function AdminDashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["admin", "contact-messages"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "contact-topics"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "pincodes"] }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminSettings }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminPaymentLogs }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "email-logs"] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAudit }),
     ]);
   };
@@ -223,12 +258,21 @@ export default function AdminDashboardPage() {
   });
 
   const refundMutation = useMutation({
-    mutationFn: ({ orderNo, amount_paise }: { orderNo: string; amount_paise: number }) =>
+    mutationFn: ({
+      orderNo,
+      amount_paise,
+      reason,
+    }: {
+      orderNo: string;
+      amount_paise: number;
+      reason?: string;
+    }) =>
       adminApi.issueRefund(orderNo, {
         amount_paise,
-        reason: "Admin initiated refund",
+        reason: reason?.trim() || "Admin initiated refund",
       }),
     onSuccess: async (res) => {
+      setRefundAmountRupees("");
       setNotice(`Refund of ${formatINR(res.amount_paise)} processed.`);
       setError(null);
       await invalidateAdmin();
@@ -706,8 +750,8 @@ export default function AdminDashboardPage() {
     );
   }
 
-  // 3. Authenticated non-admin RBAC gate
-  if (!isAdmin) {
+  // 3. Authenticated non-operator RBAC gate
+  if (!canAccessConsole) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0B0D12] px-4 text-slate-100">
         <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#121620] p-8 text-center shadow-2xl">
@@ -715,12 +759,12 @@ export default function AdminDashboardPage() {
             <ShieldAlert className="h-6 w-6" />
           </span>
           <h1 className="mt-4 text-xl font-bold text-white">
-            403 · Admin Privileges Required
+            403 · Operator Access Required
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">
             Signed in as <strong className="text-slate-200">{user.email}</strong> (
-            {user.role}). Only accounts with role <code className="text-emerald-400">admin</code>{" "}
-            can access Operations.
+            {user.role}). Only <code className="text-emerald-400">admin</code> or{" "}
+            <code className="text-emerald-400">ops_staff</code> accounts can access Operations.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
@@ -919,6 +963,7 @@ export default function AdminDashboardPage() {
     <AdminShell
       user={user}
       activeTab={activeTab}
+      visibleTabs={visibleTabs}
       onSelectTab={setActiveTab}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
@@ -2561,6 +2606,21 @@ export default function AdminDashboardPage() {
                       onClick={() =>
                         orderStatusMutation.mutate({
                           orderNo: orderDetailQuery.data!.order_no,
+                          to_status: "out_for_delivery",
+                        })
+                      }
+                      className="min-h-[36px] rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white"
+                    >
+                      Out for Delivery
+                    </button>
+                  )}
+                  {(orderDetailQuery.data.status === "shipped" ||
+                    orderDetailQuery.data.status === "out_for_delivery") && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        orderStatusMutation.mutate({
+                          orderNo: orderDetailQuery.data!.order_no,
                           to_status: "delivered",
                         })
                       }
@@ -2569,22 +2629,89 @@ export default function AdminDashboardPage() {
                       Mark Delivered
                     </button>
                   )}
-                  {orderDetailQuery.data.payment_status === "paid" &&
-                    orderDetailQuery.data.status !== "refunded" && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          refundMutation.mutate({
-                            orderNo: orderDetailQuery.data!.order_no,
-                            amount_paise: orderDetailQuery.data!.total_paise,
-                          })
-                        }
-                        className="min-h-[36px] rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 hover:bg-rose-50"
-                      >
-                        Issue Full Refund
-                      </button>
-                    )}
+                  {(orderDetailQuery.data.status === "paid" ||
+                    orderDetailQuery.data.status === "processing") && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        orderStatusMutation.mutate({
+                          orderNo: orderDetailQuery.data!.order_no,
+                          to_status: "cancelled",
+                        })
+                      }
+                      className="min-h-[36px] rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      Cancel Order
+                    </button>
+                  )}
                 </div>
+
+                {/* Partial or Full Refund Form */}
+                {isAdmin &&
+                  (orderDetailQuery.data.payment_status === "captured" ||
+                    orderDetailQuery.data.payment_status === "paid") &&
+                  orderDetailQuery.data.status !== "refunded" && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const parsed = refundAmountRupees.trim()
+                          ? Math.round(Number(refundAmountRupees) * 100)
+                          : orderDetailQuery.data!.total_paise;
+                        if (!Number.isFinite(parsed) || parsed <= 0) {
+                          setError("Enter a valid positive refund amount.");
+                          return;
+                        }
+                        refundMutation.mutate({
+                          orderNo: orderDetailQuery.data!.order_no,
+                          amount_paise: parsed,
+                          reason: refundReason,
+                        });
+                      }}
+                      className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/40 p-3.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold text-rose-900">
+                          Issue Refund (Max {formatINR(orderDetailQuery.data.total_paise)})
+                        </p>
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Amount (₹) — blank = full
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={orderDetailQuery.data.total_paise / 100}
+                            step="1"
+                            placeholder={String(orderDetailQuery.data.total_paise / 100)}
+                            value={refundAmountRupees}
+                            onChange={(e) => setRefundAmountRupees(e.target.value)}
+                            className="min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Reason
+                          </label>
+                          <input
+                            type="text"
+                            value={refundReason}
+                            onChange={(e) => setRefundReason(e.target.value)}
+                            placeholder="Reason for refund"
+                            className="min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={refundMutation.isPending}
+                        className="min-h-[36px] w-full rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60"
+                      >
+                        {refundMutation.isPending ? "Processing Refund..." : "Process Refund"}
+                      </button>
+                    </form>
+                  )}
 
                 {/* Shipment Dispatch Form */}
                 {(orderDetailQuery.data.status === "paid" ||
@@ -2659,6 +2786,24 @@ export default function AdminDashboardPage() {
       {activeTab === "pincodes" && (
         <AdminPincodesTab
           searchQuery={searchQuery}
+          onNotice={setNotice}
+          onError={setError}
+          onInvalidate={invalidateAdmin}
+        />
+      )}
+
+      {/* TAB 3F: STORE & COMMERCE SETTINGS */}
+      {activeTab === "settings" && (
+        <AdminSettingsTab
+          onNotice={setNotice}
+          onError={setError}
+          onInvalidate={invalidateAdmin}
+        />
+      )}
+
+      {/* TAB 3G: PAYMENTS, WEBHOOKS & EMAIL LOGS */}
+      {activeTab === "logs" && (
+        <AdminLogsTab
           onNotice={setNotice}
           onError={setError}
           onInvalidate={invalidateAdmin}

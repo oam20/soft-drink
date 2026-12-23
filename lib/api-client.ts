@@ -178,6 +178,65 @@ export interface ApiAdminPincode {
   shipping_zone: string | null;
 }
 
+export interface ApiCapabilities {
+  authenticated: boolean;
+  role: string;
+  permissions: string[];
+  navigation: Array<{ id: string; label: string }>;
+}
+
+export interface ApiStoreSettings {
+  shipping_flat_fee_paise: number;
+  shipping_free_over_paise: number;
+  stock_low_threshold: number;
+  reservation_ttl_minutes: number;
+  seller_state_code: string;
+  seller_gstin: string;
+  seller_fssai: string;
+}
+
+export interface ApiPaymentLogsResponse {
+  payments: Array<{
+    id: string;
+    order_no: string;
+    provider: string;
+    provider_order_id: string;
+    provider_payment_id: string | null;
+    method: string | null;
+    amount_paise: number;
+    status: string;
+    created_at: string;
+  }>;
+  refunds: Array<{
+    id: string;
+    order_no: string;
+    provider_refund_id: string | null;
+    amount_paise: number;
+    reason: string | null;
+    status: string;
+    created_at: string;
+  }>;
+  webhooks: Array<{
+    id: string;
+    provider: string;
+    event_id: string;
+    event_type: string;
+    processed_at: string | null;
+    created_at: string;
+  }>;
+}
+
+export interface ApiEmailLog {
+  id: number;
+  to_email: string;
+  template: string;
+  subject: string;
+  status: "queued" | "sent" | "failed";
+  provider_id: string | null;
+  error: string | null;
+  created_at: string;
+}
+
 export interface ApiContactMessage {
   id: string;
   name: string;
@@ -721,6 +780,33 @@ export const adminApi = {
     apiRequest<void>(`/admin/pincodes/${encodeURIComponent(pincode)}`, {
       method: "DELETE",
     }),
+  capabilities: () =>
+    apiRequest<ApiCapabilities>("/authz/capabilities", {
+      requiresCsrf: false,
+    }),
+  getSettings: () =>
+    apiRequest<ApiStoreSettings>("/admin/settings", {
+      requiresCsrf: false,
+    }),
+  updateSettings: (payload: Partial<ApiStoreSettings>) =>
+    apiRequest<ApiStoreSettings>("/admin/settings", {
+      method: "PATCH",
+      body: payload,
+    }),
+  listPaymentLogs: () =>
+    apiRequest<ApiPaymentLogsResponse>("/admin/payments/logs", {
+      requiresCsrf: false,
+    }),
+  listEmailLogs: (status?: string) =>
+    apiRequest<ApiEmailLog[]>(
+      `/admin/notifications/logs${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+      { requiresCsrf: false },
+    ),
+  retryEmailLog: (logId: number) =>
+    apiRequest<ApiEmailLog>(`/admin/notifications/logs/${logId}/retry`, {
+      method: "POST",
+      body: {},
+    }),
   auditLogs: () =>
     apiRequest<ApiAuditLog[]>("/admin/audit?limit=25", { requiresCsrf: false }),
   listOrders: (params?: { status?: string; q?: string }) => {
@@ -859,5 +945,9 @@ export const queryKeys = {
   adminTopicRoutes: ["admin", "contact-topics"] as const,
   adminPincodes: (svc?: string, q?: string) =>
     ["admin", "pincodes", svc ?? "all", q ?? ""] as const,
+  adminCapabilities: ["admin", "capabilities"] as const,
+  adminSettings: ["admin", "settings"] as const,
+  adminPaymentLogs: ["admin", "payment-logs"] as const,
+  adminEmailLogs: (status?: string) => ["admin", "email-logs", status ?? "all"] as const,
   adminAudit: ["admin", "audit"] as const,
 };
