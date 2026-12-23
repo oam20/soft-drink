@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CupSoda,
@@ -172,12 +173,12 @@ export function ZukoHomePage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              <a
-                href="#our-drinks"
+              <Link
+                href="/products"
                 className="inline-flex items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292723]"
               >
                 EXPLORE OUR DRINKS
-              </a>
+              </Link>
 
               <a
                 href="#why-fiber"
