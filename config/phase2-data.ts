@@ -26,19 +26,19 @@ export const productSkuMeta: Record<string, ProductSkuMeta> = {
     shelfLife: "9 months from manufacture",
     gallery: [
       {
-        src: "/images/zuko/our-drinks/image_1.png",
+        src: "/images/zuko/product-detail/image_1.png",
         alt: "ZUKO Lemon & Ginger 300 ml Glass Bottle",
-        label: "Bottle",
+        label: "Primary",
       },
       {
-        src: "/images/zuko/image_3.png",
+        src: "/images/zuko/product-detail/image_2.png",
         alt: "Fresh lemon slices and ginger root infusion",
-        label: "Botanicals",
+        label: "View 2",
       },
       {
-        src: "/images/zuko/image_5.png",
+        src: "/images/zuko/product-detail/image_3.png",
         alt: "Morning refreshment with ZUKO Lemon & Ginger",
-        label: "Serve",
+        label: "View 3",
       },
     ],
   },
@@ -53,17 +53,17 @@ export const productSkuMeta: Record<string, ProductSkuMeta> = {
       {
         src: "/images/zuko/our-drinks/image_2.png",
         alt: "ZUKO Cranberry 300 ml Glass Bottle",
-        label: "Bottle",
+        label: "Primary",
       },
       {
         src: "/images/zuko/image_4.png",
         alt: "Fresh cranberry clusters and botanicals",
-        label: "Botanicals",
+        label: "View 2",
       },
       {
         src: "/images/zuko/image_6.png",
         alt: "Afternoon refreshment with ZUKO Cranberry",
-        label: "Serve",
+        label: "View 3",
       },
     ],
   },

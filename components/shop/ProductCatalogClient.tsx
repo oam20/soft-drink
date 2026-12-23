@@ -2,18 +2,27 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ShoppingBag } from "lucide-react";
+import { ArrowRight, ShoppingBag } from "lucide-react";
 import { cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
-import { resolveZukoDuoSkus, resolveZukoSku } from "@/lib/zuko-catalog";
+import {
+  findZukoCatalogProduct,
+  resolveZukoDuoSkus,
+  resolveZukoSku,
+} from "@/lib/zuko-catalog";
 
 export function ProductCatalogClient() {
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   const openCart = useDemoStore((s) => s.openCart);
   const queryClient = useQueryClient();
   const liveProducts = useLiveCatalogProducts({ allowStaticFallback: false });
+  const lemonSlug =
+    findZukoCatalogProduct(liveProducts, "lemon")?.slug ?? "zuko-lemon-ginger";
+  const cranberrySlug =
+    findZukoCatalogProduct(liveProducts, "cranberry")?.slug ?? "zuko-cranberry";
 
   const addMutation = useMutation({
     mutationFn: async (items: Array<{ sku: string; qty: number }>) => {
@@ -63,7 +72,7 @@ export function ProductCatalogClient() {
       <section className="bg-[#FFFDF8] py-[72px] lg:py-24">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-8 px-5 lg:grid-cols-2 lg:px-16">
           {/* Lemon & Ginger */}
-          <article className="flex flex-col justify-between gap-6 rounded-[32px] bg-[#F4CE45] p-8 text-[#292723]">
+          <article className="group relative flex flex-col justify-between gap-6 rounded-[32px] bg-[#F4CE45] p-8 text-[#292723] transition-transform duration-200 hover:-translate-y-1">
             <div className="flex flex-col gap-2">
               <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-widest text-[#292723]">
                 01 — ZESTY &amp; BRIGHT
@@ -84,7 +93,7 @@ export function ProductCatalogClient() {
                 width={576}
                 height={768}
                 priority
-                className="aspect-[3/4] w-72 rounded-[24px] object-cover"
+                className="aspect-[3/4] w-72 rounded-[24px] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </div>
 
@@ -107,23 +116,33 @@ export function ProductCatalogClient() {
               </div>
             </div>
 
-            <button
-              type="button"
-              disabled={addMutation.isPending}
-              onClick={() =>
-                addMutation.mutate([
-                  { sku: resolveZukoSku(liveProducts, "lemon"), qty: 1 },
-                ])
-              }
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
-            >
-              <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-              <span>ADD LEMON &amp; GINGER TO BAG</span>
-            </button>
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                disabled={addMutation.isPending}
+                onClick={() =>
+                  addMutation.mutate([
+                    { sku: resolveZukoSku(liveProducts, "lemon"), qty: 1 },
+                  ])
+                }
+                className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
+              >
+                <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                <span>ADD LEMON &amp; GINGER TO BAG</span>
+              </button>
+
+              <Link
+                href={`/products/${lemonSlug}`}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#292723] bg-transparent px-8 py-3.5 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-[#292723] transition-colors duration-150 hover:bg-[#292723] hover:text-white after:absolute after:inset-0 after:z-0 after:rounded-[32px]"
+              >
+                <span>VIEW PRODUCT DETAILS</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </article>
 
           {/* Cranberry */}
-          <article className="flex flex-col justify-between gap-6 rounded-[32px] bg-[#F6DDE5] p-8 text-[#292723]">
+          <article className="group relative flex flex-col justify-between gap-6 rounded-[32px] bg-[#F6DDE5] p-8 text-[#292723] transition-transform duration-200 hover:-translate-y-1">
             <div className="flex flex-col gap-2">
               <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-widest text-[#292723]">
                 02 — BOLD &amp; FRUITY
@@ -144,7 +163,7 @@ export function ProductCatalogClient() {
                 width={576}
                 height={768}
                 priority
-                className="aspect-[3/4] w-72 rounded-[24px] object-cover"
+                className="aspect-[3/4] w-72 rounded-[24px] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </div>
 
@@ -167,19 +186,29 @@ export function ProductCatalogClient() {
               </div>
             </div>
 
-            <button
-              type="button"
-              disabled={addMutation.isPending}
-              onClick={() =>
-                addMutation.mutate([
-                  { sku: resolveZukoSku(liveProducts, "cranberry"), qty: 1 },
-                ])
-              }
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B93457] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
-            >
-              <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-              <span>ADD CRANBERRY TO BAG</span>
-            </button>
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                disabled={addMutation.isPending}
+                onClick={() =>
+                  addMutation.mutate([
+                    { sku: resolveZukoSku(liveProducts, "cranberry"), qty: 1 },
+                  ])
+                }
+                className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#B93457] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
+              >
+                <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                <span>ADD CRANBERRY TO BAG</span>
+              </button>
+
+              <Link
+                href={`/products/${cranberrySlug}`}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#B93457] bg-transparent px-8 py-3.5 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-[#B93457] transition-colors duration-150 hover:bg-[#B93457] hover:text-white after:absolute after:inset-0 after:z-0 after:rounded-[32px]"
+              >
+                <span>VIEW PRODUCT DETAILS</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </article>
         </div>
       </section>
