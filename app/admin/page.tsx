@@ -10,8 +10,10 @@ import {
   ArrowRight,
   Boxes,
   CheckCircle2,
+  Eye,
   ImagePlus,
   KeyRound,
+  Link2,
   Lock,
   Mail,
   Minus,
@@ -24,11 +26,14 @@ import {
   Trash2,
   Truck,
   Upload,
+  X,
 } from "lucide-react";
 import { AdminShell, type AdminTabId } from "@/components/admin/AdminShell";
+import { AdminUsersTab } from "@/components/admin/AdminUsersTab";
 import {
   ApiProblemError,
   ApiProduct,
+  ApiVariant,
   adminApi,
   authApi,
   queryKeys,
@@ -54,7 +59,7 @@ export default function AdminDashboardPage() {
   const [slugTouched, setSlugTouched] = useState(false);
   const [newTagline, setNewTagline] = useState("");
   const [newDescription, setNewDescription] = useState("");
-  const [newThemeColor, setNewThemeColor] = useState("#FF5A1F");
+  const [newThemeColor, setNewThemeColor] = useState("#F4CE45");
   const [newStatus, setNewStatus] = useState<"draft" | "active">("draft");
   const [newImageFile, setNewImageFile] = useState<File | null>(null);
 
@@ -65,19 +70,41 @@ export default function AdminDashboardPage() {
   const [editTagline, setEditTagline] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editIngredients, setEditIngredients] = useState("");
-  const [editThemeColor, setEditThemeColor] = useState("#FF5A1F");
+  const [editThemeColor, setEditThemeColor] = useState("#F4CE45");
+  const [editHsnCode, setEditHsnCode] = useState("22021010");
+  const [editGstPercent, setEditGstPercent] = useState("18");
   const [editStatus, setEditStatus] = useState<"draft" | "active" | "archived">("active");
   const [uploadingProductId, setUploadingProductId] = useState<string | null>(null);
+  const [catalogStatusFilter, setCatalogStatusFilter] = useState<string>("");
+  const [confirmDeleteProductId, setConfirmDeleteProductId] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<{
+    url: string;
+    alt: string;
+    productName: string;
+  } | null>(null);
+  const [urlMediaProductId, setUrlMediaProductId] = useState<string | null>(null);
+  const [urlMediaInput, setUrlMediaInput] = useState("");
+  const [urlMediaAlt, setUrlMediaAlt] = useState("");
+  const [brokenMediaUrls, setBrokenMediaUrls] = useState<Record<string, boolean>>({});
 
-  // Add Variant modal/inline state
+  // Add / Edit Variant modal/inline state
   const [variantProductId, setVariantProductId] = useState<string | null>(null);
   const [varSku, setVarSku] = useState("");
-  const [varLabel, setVarLabel] = useState("250 ml Slim Can");
-  const [varSizeMl, setVarSizeMl] = useState("250");
+  const [varLabel, setVarLabel] = useState("Single Bottle 300ml");
+  const [varSizeMl, setVarSizeMl] = useState("300");
   const [varPackQty, setVarPackQty] = useState("1");
-  const [varMrpRupees, setVarMrpRupees] = useState("60");
-  const [varPriceRupees, setVarPriceRupees] = useState("55");
+  const [varMrpRupees, setVarMrpRupees] = useState("150");
+  const [varPriceRupees, setVarPriceRupees] = useState("120");
   const [varStock, setVarStock] = useState("50");
+  const [editVariantId, setEditVariantId] = useState<string | null>(null);
+  const [editVarSku, setEditVarSku] = useState("");
+  const [editVarLabel, setEditVarLabel] = useState("");
+  const [editVarSizeMl, setEditVarSizeMl] = useState("300");
+  const [editVarPackQty, setEditVarPackQty] = useState("1");
+  const [editVarMrpRupees, setEditVarMrpRupees] = useState("150");
+  const [editVarPriceRupees, setEditVarPriceRupees] = useState("120");
+  const [editVarActive, setEditVarActive] = useState(true);
+  const [confirmDeleteVariantId, setConfirmDeleteVariantId] = useState<string | null>(null);
 
   // Custom Stock Adjustment state
   const [customDeltaByVariant, setCustomDeltaByVariant] = useState<Record<string, string>>({});
@@ -119,6 +146,12 @@ export default function AdminDashboardPage() {
     enabled: isAdmin,
   });
 
+  const inventoryMovementsQuery = useQuery({
+    queryKey: queryKeys.adminInventoryMovements(searchQuery || undefined),
+    queryFn: () => adminApi.listInventoryMovements(searchQuery || undefined),
+    enabled: isAdmin && activeTab === "inventory",
+  });
+
   const ordersQuery = useQuery({
     queryKey: queryKeys.adminOrders(orderStatusFilter || undefined, searchQuery || undefined),
     queryFn: () =>
@@ -143,6 +176,9 @@ export default function AdminDashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["catalog", "product"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "order"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "user"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "inventory-movements"] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAudit }),
     ]);
   };
@@ -256,7 +292,7 @@ export default function AdminDashboardPage() {
       setSlugTouched(false);
       setNewTagline("");
       setNewDescription("");
-      setNewThemeColor("#FF5A1F");
+      setNewThemeColor("#F4CE45");
       setNewImageFile(null);
       setShowCreateProduct(false);
       if (uploadError) {
@@ -398,6 +434,24 @@ export default function AdminDashboardPage() {
     },
   });
 
+  const deleteProductMutation = useMutation({
+    mutationFn: adminApi.deleteProductPermanent,
+    onSuccess: async () => {
+      setConfirmDeleteProductId(null);
+      setNotice("Product permanently deleted.");
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setConfirmDeleteProductId(null);
+      setError(
+        err instanceof ApiProblemError
+          ? err.message
+          : "Could not permanently delete product.",
+      );
+    },
+  });
+
   const createVariantMutation = useMutation({
     mutationFn: ({
       productId,
@@ -416,6 +470,43 @@ export default function AdminDashboardPage() {
     onError: (err) => {
       setError(
         err instanceof ApiProblemError ? err.message : "Could not create variant.",
+      );
+    },
+  });
+
+  const updateVariantMutation = useMutation({
+    mutationFn: ({
+      variantId,
+      payload,
+    }: {
+      variantId: string;
+      payload: Parameters<typeof adminApi.updateVariant>[1];
+    }) => adminApi.updateVariant(variantId, payload),
+    onSuccess: async (updated) => {
+      setEditVariantId(null);
+      setNotice(`Updated SKU ${updated.sku}.`);
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setError(
+        err instanceof ApiProblemError ? err.message : "Could not update variant.",
+      );
+    },
+  });
+
+  const deleteVariantMutation = useMutation({
+    mutationFn: adminApi.deleteVariant,
+    onSuccess: async () => {
+      setConfirmDeleteVariantId(null);
+      setNotice("SKU variant deleted.");
+      setError(null);
+      await invalidateAdmin();
+    },
+    onError: (err) => {
+      setConfirmDeleteVariantId(null);
+      setError(
+        err instanceof ApiProblemError ? err.message : "Could not delete variant.",
       );
     },
   });
@@ -455,17 +546,21 @@ export default function AdminDashboardPage() {
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) =>
+    return products.filter((p) => {
+      if (catalogStatusFilter && p.status !== catalogStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         p.name.toLowerCase().includes(q) ||
         p.slug.toLowerCase().includes(q) ||
         p.variants.some(
           (v) =>
             v.sku.toLowerCase().includes(q) || v.label.toLowerCase().includes(q),
-        ),
-    );
-  }, [products, searchQuery]);
+        )
+      );
+    });
+  }, [products, searchQuery, catalogStatusFilter]);
 
   const flatVariants = useMemo(
     () =>
@@ -492,7 +587,7 @@ export default function AdminDashboardPage() {
         <div className="text-center">
           <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
           <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-slate-400">
-            Initializing SOLARA Ops...
+            Initializing ZUKO Ops...
           </p>
         </div>
       </div>
@@ -516,7 +611,7 @@ export default function AdminDashboardPage() {
             </span>
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-                SOLARA BACK-OFFICE
+                ZUKO BACK-OFFICE
               </p>
               <h1 className="text-xl font-bold tracking-tight text-white">
                 Admin Operations Sign In
@@ -554,7 +649,7 @@ export default function AdminDashboardPage() {
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="admin@solara.example"
+                  placeholder="admin@zuko.com"
                   className="min-h-[44px] w-full rounded-xl border border-white/10 bg-[#0B0D12] pl-10 pr-4 text-sm text-white placeholder-slate-600 outline-none focus:border-emerald-400"
                 />
               </div>
@@ -666,13 +761,17 @@ export default function AdminDashboardPage() {
       setEditProductId(null);
       return;
     }
+    setVariantProductId(null);
+    setEditVariantId(null);
     setEditProductId(prod.id);
     setEditName(prod.name);
     setEditSlug(prod.slug);
     setEditTagline(prod.tagline || "");
     setEditDescription(prod.description || "");
     setEditIngredients(prod.ingredients || "");
-    setEditThemeColor(prod.theme_color || "#FF5A1F");
+    setEditThemeColor(prod.theme_color || "#F4CE45");
+    setEditHsnCode(prod.hsn_code || "22021010");
+    setEditGstPercent(String((prod.gst_rate_bps ?? 1800) / 100));
     setEditStatus(prod.status);
   };
 
@@ -689,9 +788,88 @@ export default function AdminDashboardPage() {
         description: editDescription.trim() || null,
         ingredients: editIngredients.trim() || null,
         theme_color: editThemeColor || null,
-        hsn_code: prod.hsn_code,
-        gst_rate_bps: prod.gst_rate_bps,
+        hsn_code: editHsnCode.trim() || prod.hsn_code,
+        gst_rate_bps: Math.round(Number(editGstPercent || 18) * 100),
         status: editStatus,
+      },
+    });
+  };
+
+  const handleAddImageByUrl = (e: FormEvent, prod: ApiProduct) => {
+    e.preventDefault();
+    const cleanUrl = urlMediaInput.trim();
+    if (!cleanUrl) return;
+    setError(null);
+    setNotice(null);
+    const existing = (prod.media ?? []).map((m) => ({
+      kind: m.kind,
+      url: m.url,
+      alt: m.alt,
+    }));
+    updateProductDetailsMutation.mutate(
+      {
+        productId: prod.id,
+        payload: {
+          name: prod.name,
+          slug: prod.slug,
+          tagline: prod.tagline,
+          description: prod.description,
+          ingredients: prod.ingredients,
+          theme_color: prod.theme_color,
+          hsn_code: prod.hsn_code,
+          gst_rate_bps: prod.gst_rate_bps,
+          status: prod.status,
+          media: [
+            ...existing,
+            {
+              kind: "image",
+              url: cleanUrl,
+              alt: urlMediaAlt.trim() || prod.name,
+            },
+          ],
+        },
+      },
+      {
+        onSuccess: () => {
+          setUrlMediaProductId(null);
+          setUrlMediaInput("");
+          setUrlMediaAlt("");
+          setNotice(`Added image URL to "${prod.name}".`);
+        },
+      },
+    );
+  };
+
+  const openEditVariant = (variant: ApiVariant) => {
+    if (editVariantId === variant.id) {
+      setEditVariantId(null);
+      return;
+    }
+    setEditVariantId(variant.id);
+    setEditVarSku(variant.sku);
+    setEditVarLabel(variant.label);
+    setEditVarSizeMl(String(variant.size_ml));
+    setEditVarPackQty(String(variant.pack_qty));
+    setEditVarMrpRupees(String(variant.mrp_paise / 100));
+    setEditVarPriceRupees(String(variant.price_paise / 100));
+    setEditVarActive(variant.is_active);
+    setConfirmDeleteVariantId(null);
+  };
+
+  const handleSaveVariant = (e: FormEvent, variantId: string) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    updateVariantMutation.mutate({
+      variantId,
+      payload: {
+        sku: editVarSku.trim(),
+        label: editVarLabel.trim(),
+        size_ml: Number(editVarSizeMl),
+        pack_qty: Number(editVarPackQty),
+        mrp_paise: Math.round(Number(editVarMrpRupees) * 100),
+        price_paise: Math.round(Number(editVarPriceRupees) * 100),
+        is_active: editVarActive,
       },
     });
   };
@@ -935,14 +1113,30 @@ export default function AdminDashboardPage() {
                 Manage product status, GST/HSN fields, and SKUs.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowCreateProduct((v) => !v)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white hover:bg-black"
-            >
-              <PackagePlus className="h-4 w-4" />
-              <span>{showCreateProduct ? "Close Form" : "New Product"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {(["", "active", "draft", "archived"] as const).map((st) => (
+                <button
+                  key={st || "all"}
+                  type="button"
+                  onClick={() => setCatalogStatusFilter(st)}
+                  className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold capitalize ${
+                    catalogStatusFilter === st
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {st || "All"}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setShowCreateProduct((v) => !v)}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white hover:bg-black"
+              >
+                <PackagePlus className="h-4 w-4" />
+                <span>{showCreateProduct ? "Close Form" : "New Product"}</span>
+              </button>
+            </div>
           </div>
 
           {showCreateProduct && (
@@ -950,97 +1144,150 @@ export default function AdminDashboardPage() {
               onSubmit={handleCreateProduct}
               className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs"
             >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Create New Product
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateProduct(false)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>Close</span>
+                </button>
+              </div>
+
               <div className="grid gap-3 md:grid-cols-4">
-                <input
-                  type="text"
-                  required
-                  placeholder="Product Name (e.g. Ginger Zing)"
-                  value={newName}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setNewName(val);
-                    if (!slugTouched) {
-                      setNewSlug(slugifyProductName(val));
-                    }
-                  }}
-                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs font-medium outline-none focus:border-slate-900"
-                />
-                <input
-                  type="text"
-                  required
-                  pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
-                  placeholder="slug (e.g. ginger-zing)"
-                  value={newSlug}
-                  onChange={(e) => {
-                    setSlugTouched(true);
-                    setNewSlug(e.target.value);
-                  }}
-                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 font-mono text-xs outline-none focus:border-slate-900"
-                />
-                <input
-                  type="text"
-                  placeholder="Tagline (optional)"
-                  value={newTagline}
-                  onChange={(e) => setNewTagline(e.target.value)}
-                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-slate-900"
-                />
-                <div className="flex items-center gap-2">
-                  <select
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value as "draft" | "active")}
-                    className="min-h-[42px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold outline-none focus:border-slate-900"
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="active">Active</option>
-                  </select>
+                <div>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Product Name *
+                  </label>
                   <input
-                    type="color"
-                    aria-label="Theme accent color"
-                    value={newThemeColor}
-                    onChange={(e) => setNewThemeColor(e.target.value)}
-                    className="h-[42px] w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                    type="text"
+                    required
+                    placeholder="e.g. ZUKO Lemon & Ginger"
+                    value={newName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewName(val);
+                      if (!slugTouched) {
+                        setNewSlug(slugifyProductName(val));
+                      }
+                    }}
+                    className="min-h-[40px] w-full rounded-lg border border-slate-200 px-3 text-xs font-medium outline-none focus:border-slate-900"
                   />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    URL Slug *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
+                    placeholder="e.g. zuko-lemon-ginger"
+                    value={newSlug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setNewSlug(e.target.value);
+                    }}
+                    className="min-h-[40px] w-full rounded-lg border border-slate-200 px-3 font-mono text-xs outline-none focus:border-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Tagline
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Short product tagline"
+                    value={newTagline}
+                    onChange={(e) => setNewTagline(e.target.value)}
+                    className="min-h-[40px] w-full rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Status &amp; Accent Color
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={newStatus}
+                      onChange={(e) => setNewStatus(e.target.value as "draft" | "active")}
+                      className="min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold outline-none focus:border-slate-900"
+                    >
+                      <option value="draft">Draft</option>
+                      <option value="active">Active</option>
+                    </select>
+                    <input
+                      type="color"
+                      aria-label="Theme accent color"
+                      value={newThemeColor}
+                      onChange={(e) => setNewThemeColor(e.target.value)}
+                      className="h-[40px] w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                    />
+                  </div>
                 </div>
               </div>
 
               <div className="grid gap-3 md:grid-cols-3">
-                <input
-                  type="text"
-                  placeholder="Description (optional)"
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  className="min-h-[42px] rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-slate-900 md:col-span-2"
-                />
-                <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                  <span className="inline-flex items-center gap-2 truncate">
-                    <ImagePlus className="h-4 w-4 shrink-0 text-slate-500" />
-                    {newImageFile ? newImageFile.name : "Upload Product Image (PNG/JPG/WebP/SVG)"}
-                  </span>
+                <div className="md:col-span-2">
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Description
+                  </label>
                   <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    className="sr-only"
-                    onChange={(e) => setNewImageFile(e.target.files?.[0] ?? null)}
+                    type="text"
+                    placeholder="Product description (optional)"
+                    value={newDescription}
+                    onChange={(e) => setNewDescription(e.target.value)}
+                    className="min-h-[40px] w-full rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-slate-900"
                   />
-                </label>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Primary Image (optional)
+                  </label>
+                  <label className="flex min-h-[40px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                    <span className="inline-flex items-center gap-2 truncate">
+                      <ImagePlus className="h-4 w-4 shrink-0 text-slate-500" />
+                      {newImageFile ? newImageFile.name : "Choose PNG / JPG / WebP"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      className="sr-only"
+                      onChange={(e) => setNewImageFile(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
                 <p className="text-[11px] text-slate-500">
-                  Uploaded image is stored in the dedicated <code className="font-mono font-semibold text-slate-700">products</code> Supabase bucket as{" "}
+                  Uploaded image is saved to the <code className="font-mono font-semibold text-slate-700">products</code> bucket as{" "}
                   <code className="font-mono font-semibold text-slate-700">
                     {slugifyProductName(newName || "product")}.
                     {newImageFile?.name.split(".").pop()?.toLowerCase() || "png"}
                   </code>
                   .
                 </p>
-                <button
-                  type="submit"
-                  disabled={createProductMutation.isPending}
-                  className="min-h-[42px] rounded-lg bg-emerald-600 px-5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-                >
-                  {createProductMutation.isPending ? "Saving..." : "Create Product"}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateProduct(false)}
+                    className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={createProductMutation.isPending}
+                    className="min-h-[40px] rounded-lg bg-emerald-600 px-5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {createProductMutation.isPending ? "Saving..." : "Create Product"}
+                  </button>
+                </div>
               </div>
             </form>
           )}
@@ -1058,27 +1305,44 @@ export default function AdminDashboardPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4">
                   <div className="flex items-center gap-3.5">
-                    <div
-                      className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white"
+                    <button
+                      type="button"
+                      disabled={!primaryMedia}
+                      onClick={() =>
+                        primaryMedia &&
+                        setPreviewImage({
+                          url: primaryMedia.url,
+                          alt: primaryMedia.alt || prod.name,
+                          productName: prod.name,
+                        })
+                      }
+                      aria-label={primaryMedia ? `Preview ${prod.name} image` : `No image for ${prod.name}`}
+                      className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-slate-400 disabled:cursor-default"
                       style={
                         prod.theme_color
                           ? { backgroundColor: `${prod.theme_color}18` }
                           : undefined
                       }
                     >
-                      {primaryMedia ? (
+                      {primaryMedia && !brokenMediaUrls[primaryMedia.url] ? (
                         <Image
                           src={primaryMedia.url}
                           alt={primaryMedia.alt || prod.name}
                           width={56}
                           height={56}
                           unoptimized
+                          onError={() =>
+                            setBrokenMediaUrls((prev) => ({
+                              ...prev,
+                              [primaryMedia.url]: true,
+                            }))
+                          }
                           className="h-12 w-12 object-contain"
                         />
                       ) : (
                         <ImagePlus className="h-5 w-5 text-slate-300" />
                       )}
-                    </div>
+                    </button>
                     <div>
                       <div className="flex items-center gap-2">
                         <span
@@ -1127,18 +1391,29 @@ export default function AdminDashboardPage() {
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setEditProductId(null);
+                        setEditVariantId(null);
                         setVariantProductId(
                           variantProductId === prod.id ? null : prod.id,
-                        )
-                      }
+                        );
+                      }}
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-black"
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add SKU</span>
+                      {variantProductId === prod.id ? (
+                        <>
+                          <X className="h-3.5 w-3.5" />
+                          <span>Close Add SKU</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Add SKU</span>
+                        </>
+                      )}
                     </button>
 
-                    {prod.status !== "archived" && (
+                    {prod.status !== "archived" ? (
                       <button
                         type="button"
                         aria-label={`Archive ${prod.name}`}
@@ -1148,102 +1423,145 @@ export default function AdminDashboardPage() {
                         <Archive className="h-3.5 w-3.5" />
                         <span>Archive</span>
                       </button>
+                    ) : confirmDeleteProductId === prod.id ? (
+                      <button
+                        type="button"
+                        disabled={deleteProductMutation.isPending}
+                        onClick={() => deleteProductMutation.mutate(prod.id)}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Confirm Delete</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Permanently delete ${prod.name}`}
+                        onClick={() => setConfirmDeleteProductId(prod.id)}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete Permanently</span>
+                      </button>
                     )}
                   </div>
                 </div>
 
-                {/* Product Images Bar (Supabase `products` bucket named after product name) */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-3">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {mediaList.length === 0 ? (
-                      <span className="text-xs text-slate-400">
-                        No image uploaded yet — expected filename{" "}
-                        <code className="font-mono text-slate-600">
-                          products/{expectedPrefix}.png
-                        </code>
-                      </span>
-                    ) : (
-                      mediaList.map((m, idx) => {
-                        const fileName = m.url.split("/").pop()?.split("?")[0] || "image";
-                        const bucketFolder = m.url.includes("/object/public/products/")
-                          ? "products"
-                          : "brand";
-                        return (
-                          <div
-                            key={m.id || `${m.url}-${idx}`}
-                            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5"
-                          >
-                            <Image
-                              src={m.url}
-                              alt={m.alt || prod.name}
-                              width={32}
-                              height={32}
-                              unoptimized
-                              className="h-8 w-8 rounded object-contain bg-white"
-                            />
-                            <div className="text-[11px] leading-tight">
-                              <p className="font-mono font-semibold text-slate-700">
-                                {bucketFolder}/{fileName}
-                              </p>
-                              <p className="text-[10px] text-slate-400">
-                                {idx === 0 ? "Primary" : `Gallery #${idx + 1}`}
-                              </p>
-                            </div>
-                            {m.id && (
+                {/* Product Images Bar */}
+                <div className="space-y-3 border-b border-slate-100 bg-white px-5 py-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {mediaList.length === 0 ? (
+                        <span className="text-xs text-slate-400">
+                          No image attached yet — expected filename{" "}
+                          <code className="font-mono text-slate-600">
+                            products/{expectedPrefix}.png
+                          </code>
+                        </span>
+                      ) : (
+                        mediaList.map((m, idx) => {
+                          const fileName = m.url.split("/").pop()?.split("?")[0] || "image";
+                          const sourceLabel = m.url.includes("/object/public/products/")
+                            ? "Supabase · products"
+                            : m.url.includes("/object/public/brand/")
+                              ? "Supabase · brand"
+                              : m.url.startsWith("/")
+                                ? "Static · public"
+                                : "Image URL";
+                          const isBroken = Boolean(brokenMediaUrls[m.url]);
+                          return (
+                            <div
+                              key={m.id || `${m.url}-${idx}`}
+                              className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2"
+                            >
                               <button
                                 type="button"
-                                aria-label={`Delete image ${fileName}`}
                                 onClick={() =>
-                                  deleteMediaMutation.mutate({
-                                    productId: prod.id,
-                                    mediaId: m.id!,
+                                  setPreviewImage({
+                                    url: m.url,
+                                    alt: m.alt || prod.name,
+                                    productName: prod.name,
                                   })
                                 }
-                                className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                title="Click to preview full image"
+                                className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white hover:border-slate-400"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                {isBroken ? (
+                                  <span className="text-[9px] font-bold text-rose-600">
+                                    Error
+                                  </span>
+                                ) : (
+                                  <Image
+                                    src={m.url}
+                                    alt={m.alt || prod.name}
+                                    width={48}
+                                    height={48}
+                                    unoptimized
+                                    onError={() =>
+                                      setBrokenMediaUrls((prev) => ({
+                                        ...prev,
+                                        [m.url]: true,
+                                      }))
+                                    }
+                                    className="h-11 w-11 object-contain"
+                                  />
+                                )}
                               </button>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
+                              <div className="min-w-0 text-[11px] leading-tight">
+                                <p className="max-w-[150px] truncate font-mono font-semibold text-slate-800">
+                                  {fileName}
+                                </p>
+                                <p className="text-[10px] text-slate-500">
+                                  {idx === 0 ? "Primary" : `Gallery #${idx + 1}`} · {sourceLabel}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`View image ${fileName}`}
+                                  onClick={() =>
+                                    setPreviewImage({
+                                      url: m.url,
+                                      alt: m.alt || prod.name,
+                                      productName: prod.name,
+                                    })
+                                  }
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-white hover:text-slate-900"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                </button>
+                                {m.id && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete image ${fileName}`}
+                                    onClick={() =>
+                                      deleteMediaMutation.mutate({
+                                        productId: prod.id,
+                                        mediaId: m.id!,
+                                      })
+                                    }
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
-                      <Upload className="h-3.5 w-3.5 text-slate-500" />
-                      <span>
-                        {isUploading
-                          ? "Uploading..."
-                          : primaryMedia
-                            ? "Replace Primary Image"
-                            : "Upload Primary Image"}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                        disabled={isUploading}
-                        className="sr-only"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            uploadProductImageMutation.mutate({
-                              productId: prod.id,
-                              file: f,
-                              alt: prod.name,
-                              replacePrimary: true,
-                            });
-                          }
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-
-                    {mediaList.length > 0 && (
-                      <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
-                        <ImagePlus className="h-3.5 w-3.5 text-slate-500" />
-                        <span>Add Gallery</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                        <Upload className="h-3.5 w-3.5 text-slate-500" />
+                        <span>
+                          {isUploading
+                            ? "Uploading..."
+                            : primaryMedia
+                              ? "Replace Primary Image"
+                              : "Upload Primary Image"}
+                        </span>
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -1255,88 +1573,255 @@ export default function AdminDashboardPage() {
                               uploadProductImageMutation.mutate({
                                 productId: prod.id,
                                 file: f,
-                                alt: `${prod.name} view`,
-                                replacePrimary: false,
+                                alt: prod.name,
+                                replacePrimary: true,
                               });
                             }
                             e.target.value = "";
                           }}
                         />
                       </label>
-                    )}
+
+                      {mediaList.length > 0 && (
+                        <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                          <ImagePlus className="h-3.5 w-3.5 text-slate-500" />
+                          <span>Add Gallery</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            disabled={isUploading}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) {
+                                uploadProductImageMutation.mutate({
+                                  productId: prod.id,
+                                  file: f,
+                                  alt: `${prod.name} view`,
+                                  replacePrimary: false,
+                                });
+                              }
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUrlMediaProductId(
+                            urlMediaProductId === prod.id ? null : prod.id,
+                          );
+                          setUrlMediaInput("");
+                          setUrlMediaAlt(prod.name);
+                        }}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Link2 className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{urlMediaProductId === prod.id ? "Close URL" : "Add Image URL"}</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {urlMediaProductId === prod.id && (
+                    <form
+                      onSubmit={(e) => handleAddImageByUrl(e, prod)}
+                      className="grid gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-6"
+                    >
+                      <div className="sm:col-span-3">
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Image Path or HTTPS URL *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="https://ntezwobrqzxivwyrufof.supabase.co/storage/v1/object/public/products/..."
+                          value={urlMediaInput}
+                          onChange={(e) => setUrlMediaInput(e.target.value)}
+                          className="min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Alt Text
+                        </label>
+                        <input
+                          type="text"
+                          placeholder={prod.name}
+                          value={urlMediaAlt}
+                          onChange={(e) => setUrlMediaAlt(e.target.value)}
+                          className="min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                        />
+                      </div>
+                      <div className="flex items-end gap-2">
+                        <button
+                          type="submit"
+                          disabled={updateProductDetailsMutation.isPending}
+                          className="min-h-[36px] flex-1 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white hover:bg-black"
+                        >
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setUrlMediaProductId(null)}
+                          className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
 
                 {editProductId === prod.id && (
                   <form
                     onSubmit={(e) => handleSaveProductEdit(e, prod)}
-                    className="grid gap-3 border-b border-slate-100 bg-slate-50 p-5 md:grid-cols-3"
+                    className="space-y-4 border-b border-slate-100 bg-slate-50 p-5"
                   >
-                    <input
-                      type="text"
-                      required
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      placeholder="Product Name"
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium"
-                    />
-                    <input
-                      type="text"
-                      required
-                      pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
-                      value={editSlug}
-                      onChange={(e) => setEditSlug(e.target.value)}
-                      placeholder="Slug"
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
-                    />
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={editStatus}
-                        onChange={(e) =>
-                          setEditStatus(
-                            e.target.value as "draft" | "active" | "archived",
-                          )
-                        }
-                        className="min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
-                      >
-                        <option value="draft">Draft</option>
-                        <option value="active">Active</option>
-                        <option value="archived">Archived</option>
-                      </select>
-                      <input
-                        type="color"
-                        aria-label="Theme color"
-                        value={editThemeColor}
-                        onChange={(e) => setEditThemeColor(e.target.value)}
-                        className="h-[40px] w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      value={editTagline}
-                      onChange={(e) => setEditTagline(e.target.value)}
-                      placeholder="Tagline"
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs md:col-span-3"
-                    />
-                    <textarea
-                      rows={2}
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                      placeholder="Description"
-                      className="rounded-lg border border-slate-200 bg-white p-3 text-xs md:col-span-2"
-                    />
-                    <textarea
-                      rows={2}
-                      value={editIngredients}
-                      onChange={(e) => setEditIngredients(e.target.value)}
-                      placeholder="Ingredients list"
-                      className="rounded-lg border border-slate-200 bg-white p-3 text-xs"
-                    />
-                    <div className="flex justify-end gap-2 md:col-span-3">
+                    <div className="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Edit Product — {prod.name}
+                      </h4>
                       <button
                         type="button"
                         onClick={() => setEditProductId(null)}
-                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600"
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                      >
+                        <X className="h-3 w-3" />
+                        <span>Close</span>
+                      </button>
+                    </div>
+
+                    <div className="grid gap-3 md:grid-cols-4">
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Product Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          placeholder="Product Name"
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          URL Slug *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
+                          value={editSlug}
+                          onChange={(e) => setEditSlug(e.target.value)}
+                          placeholder="Slug"
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          HSN Code * &amp; GST (%) *
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            required
+                            pattern="^[0-9]{4,8}$"
+                            value={editHsnCode}
+                            onChange={(e) => setEditHsnCode(e.target.value)}
+                            placeholder="HSN"
+                            className="min-h-[40px] w-28 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs"
+                          />
+                          <input
+                            type="number"
+                            required
+                            min={0}
+                            max={100}
+                            step="0.5"
+                            value={editGstPercent}
+                            onChange={(e) => setEditGstPercent(e.target.value)}
+                            placeholder="GST %"
+                            className="min-h-[40px] w-20 rounded-lg border border-slate-200 bg-white px-2.5 text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Status &amp; Accent Color
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={editStatus}
+                            onChange={(e) =>
+                              setEditStatus(
+                                e.target.value as "draft" | "active" | "archived",
+                              )
+                            }
+                            className="min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold"
+                          >
+                            <option value="draft">Draft</option>
+                            <option value="active">Active</option>
+                            <option value="archived">Archived</option>
+                          </select>
+                          <input
+                            type="color"
+                            aria-label="Theme color"
+                            value={editThemeColor}
+                            onChange={(e) => setEditThemeColor(e.target.value)}
+                            className="h-[40px] w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Tagline
+                      </label>
+                      <input
+                        type="text"
+                        value={editTagline}
+                        onChange={(e) => setEditTagline(e.target.value)}
+                        placeholder="Short headline shown under product name"
+                        className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                      />
+                    </div>
+
+                    <div className="grid gap-3 md:grid-cols-3">
+                      <div className="md:col-span-2">
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Description
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={editDescription}
+                          onChange={(e) => setEditDescription(e.target.value)}
+                          placeholder="Full product description"
+                          className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Ingredients
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={editIngredients}
+                          onChange={(e) => setEditIngredients(e.target.value)}
+                          placeholder="Comma-separated ingredients list"
+                          className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditProductId(null)}
+                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 hover:bg-slate-100"
                       >
                         Cancel
                       </button>
@@ -1354,76 +1839,130 @@ export default function AdminDashboardPage() {
                 {variantProductId === prod.id && (
                   <form
                     onSubmit={(e) => handleCreateVariant(e, prod.id)}
-                    className="grid gap-3 border-b border-slate-100 bg-slate-50 p-5 sm:grid-cols-3 lg:grid-cols-7"
+                    className="space-y-3 border-b border-slate-100 bg-slate-50 p-5"
                   >
-                    <input
-                      type="text"
-                      required
-                      placeholder="SKU (SOL-...)"
-                      value={varSku}
-                      onChange={(e) => setVarSku(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Label"
-                      value={varLabel}
-                      onChange={(e) => setVarLabel(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                    />
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      placeholder="ml"
-                      value={varSizeMl}
-                      onChange={(e) => setVarSizeMl(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                    />
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      placeholder="Pack qty"
-                      value={varPackQty}
-                      onChange={(e) => setVarPackQty(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                    />
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      placeholder="MRP ₹"
-                      value={varMrpRupees}
-                      onChange={(e) => setVarMrpRupees(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                    />
-                    <input
-                      type="number"
-                      required
-                      min={1}
-                      placeholder="Price ₹"
-                      value={varPriceRupees}
-                      onChange={(e) => setVarPriceRupees(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                    />
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        required
-                        min={0}
-                        placeholder="Stock"
-                        value={varStock}
-                        onChange={(e) => setVarStock(e.target.value)}
-                        className="min-h-[40px] w-20 rounded-lg border border-slate-200 bg-white px-2 text-xs"
-                      />
+                    <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Add New SKU — {prod.name}
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => setVariantProductId(null)}
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                      >
+                        <X className="h-3 w-3" />
+                        <span>Close</span>
+                      </button>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          SKU Code *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="ZUK-LEM-300-06"
+                          value={varSku}
+                          onChange={(e) => setVarSku(e.target.value)}
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Format Label *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Single Bottle 300ml"
+                          value={varLabel}
+                          onChange={(e) => setVarLabel(e.target.value)}
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Size (ml) *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          value={varSizeMl}
+                          onChange={(e) => setVarSizeMl(e.target.value)}
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Pack Qty *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          value={varPackQty}
+                          onChange={(e) => setVarPackQty(e.target.value)}
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          MRP (₹) *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          value={varMrpRupees}
+                          onChange={(e) => setVarMrpRupees(e.target.value)}
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Selling Price (₹) *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          value={varPriceRupees}
+                          onChange={(e) => setVarPriceRupees(e.target.value)}
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Initial Stock *
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min={0}
+                          value={varStock}
+                          onChange={(e) => setVarStock(e.target.value)}
+                          className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setVariantProductId(null)}
+                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                      >
+                        Cancel
+                      </button>
                       <button
                         type="submit"
                         disabled={createVariantMutation.isPending}
-                        className="min-h-[40px] flex-1 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white"
+                        className="min-h-[38px] rounded-lg bg-emerald-600 px-5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
                       >
-                        Save
+                        {createVariantMutation.isPending ? "Saving..." : "Save SKU"}
                       </button>
                     </div>
                   </form>
@@ -1438,6 +1977,7 @@ export default function AdminDashboardPage() {
                         <th className="px-5 py-3">Price / MRP</th>
                         <th className="px-5 py-3">State</th>
                         <th className="px-5 py-3 text-right">Stock On Hand</th>
+                        <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1445,9 +1985,14 @@ export default function AdminDashboardPage() {
                         <tr key={v.id} className="hover:bg-slate-50/60">
                           <td className="px-5 py-3 font-mono font-semibold text-slate-900">
                             {v.sku}
+                            {!v.is_active && (
+                              <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase text-slate-600">
+                                Inactive
+                              </span>
+                            )}
                           </td>
                           <td className="px-5 py-3 font-medium text-slate-700">
-                            {v.label}
+                            {v.label} ({v.size_ml}ml × {v.pack_qty})
                           </td>
                           <td className="px-5 py-3 text-slate-700">
                             <span className="font-bold text-slate-900">
@@ -1473,11 +2018,171 @@ export default function AdminDashboardPage() {
                           <td className="px-5 py-3 text-right font-bold text-slate-900">
                             {v.stock_on_hand ?? 0}
                           </td>
+                          <td className="px-5 py-3 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditVariant(v)}
+                                className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                <Pencil className="h-3 w-3" />
+                                <span>{editVariantId === v.id ? "Close" : "Edit"}</span>
+                              </button>
+                              {confirmDeleteVariantId === v.id ? (
+                                <button
+                                  type="button"
+                                  disabled={deleteVariantMutation.isPending}
+                                  onClick={() => deleteVariantMutation.mutate(v.id)}
+                                  className="inline-flex h-8 items-center gap-1 rounded-md bg-rose-600 px-2.5 text-[11px] font-bold text-white hover:bg-rose-700"
+                                >
+                                  Confirm
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-label={`Delete SKU ${v.sku}`}
+                                  onClick={() => setConfirmDeleteVariantId(v.id)}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+
+                {editVariantId &&
+                  prod.variants.some((v) => v.id === editVariantId) && (
+                    <form
+                      onSubmit={(e) => handleSaveVariant(e, editVariantId)}
+                      className="space-y-3 border-t border-slate-100 bg-amber-50/40 p-5"
+                    >
+                      <div className="flex items-center justify-between border-b border-amber-200/70 pb-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Edit SKU — {editVarSku}
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => setEditVariantId(null)}
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                        >
+                          <X className="h-3 w-3" />
+                          <span>Close</span>
+                        </button>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+                        <div>
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            SKU Code *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={editVarSku}
+                            onChange={(e) => setEditVarSku(e.target.value)}
+                            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs"
+                          />
+                        </div>
+                        <div className="lg:col-span-2">
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Format Label *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={editVarLabel}
+                            onChange={(e) => setEditVarLabel(e.target.value)}
+                            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Size (ml) *
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={editVarSizeMl}
+                            onChange={(e) => setEditVarSizeMl(e.target.value)}
+                            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Pack Qty *
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={editVarPackQty}
+                            onChange={(e) => setEditVarPackQty(e.target.value)}
+                            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            MRP (₹) *
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={editVarMrpRupees}
+                            onChange={(e) => setEditVarMrpRupees(e.target.value)}
+                            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Selling Price (₹) *
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={editVarPriceRupees}
+                            onChange={(e) => setEditVarPriceRupees(e.target.value)}
+                            className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={editVarActive}
+                            onChange={(e) => setEditVarActive(e.target.checked)}
+                            className="h-4 w-4 rounded border-slate-300"
+                          />
+                          <span>Active (visible in storefront)</span>
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditVariantId(null)}
+                            className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={updateVariantMutation.isPending}
+                            className="min-h-[38px] rounded-lg bg-slate-900 px-5 text-xs font-bold text-white hover:bg-black disabled:opacity-60"
+                          >
+                            {updateVariantMutation.isPending ? "Saving..." : "Save SKU"}
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  )}
               </div>
               );
             })}
@@ -1487,7 +2192,8 @@ export default function AdminDashboardPage() {
 
       {/* TAB 3: INVENTORY STOCK LEDGER CONTROLS */}
       {activeTab === "inventory" && (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="space-y-6">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
               <Boxes className="h-4 w-4 text-slate-700" />
@@ -1621,6 +2327,107 @@ export default function AdminDashboardPage() {
                 </div>
               );
             })}
+          </div>
+          </div>
+
+          {/* Stock Movement Ledger & Active Reservations */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:col-span-8">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Recent Stock Movements ({inventoryMovementsQuery.data?.movements.length ?? 0})
+                </h3>
+                <span className="text-xs text-slate-400">Latest 40 entries</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Time</th>
+                      <th className="px-4 py-3">SKU</th>
+                      <th className="px-4 py-3">Reason</th>
+                      <th className="px-4 py-3 text-right">Delta</th>
+                      <th className="px-4 py-3 text-right">Balance</th>
+                      <th className="px-4 py-3">Note / Actor</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(inventoryMovementsQuery.data?.movements ?? []).map((mv) => (
+                      <tr key={mv.id} className="hover:bg-slate-50/70">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-slate-500">
+                          {new Date(mv.created_at).toLocaleString("en-IN")}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono font-semibold text-slate-900">
+                          {mv.sku}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                            {mv.reason}
+                          </span>
+                        </td>
+                        <td
+                          className={`px-4 py-2.5 text-right font-mono font-bold tabular-nums ${
+                            mv.delta >= 0 ? "text-emerald-700" : "text-rose-700"
+                          }`}
+                        >
+                          {mv.delta > 0 ? `+${mv.delta}` : mv.delta}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                          {mv.balance_after}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-600">
+                          {mv.note || "—"}
+                          {mv.actor_email ? (
+                            <span className="ml-1 text-[11px] text-slate-400">
+                              ({mv.actor_email})
+                            </span>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                    {(inventoryMovementsQuery.data?.movements ?? []).length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                          {inventoryMovementsQuery.isLoading
+                            ? "Loading stock movements..."
+                            : "No stock movements recorded yet."}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-4">
+              <h3 className="text-sm font-bold text-slate-900">
+                Active Checkout Holds ({inventoryMovementsQuery.data?.active_reservations.length ?? 0})
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Units temporarily held while awaiting payment completion.
+              </p>
+              <div className="mt-4 space-y-2.5">
+                {(inventoryMovementsQuery.data?.active_reservations ?? []).map((res) => (
+                  <div
+                    key={res.id}
+                    className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-mono font-bold text-slate-900">{res.sku}</p>
+                      <p className="text-[11px] text-slate-500">
+                        Expires {new Date(res.expires_at).toLocaleTimeString("en-IN")}
+                      </p>
+                    </div>
+                    <span className="rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
+                      × {res.qty}
+                    </span>
+                  </div>
+                ))}
+                {(inventoryMovementsQuery.data?.active_reservations ?? []).length === 0 && (
+                  <p className="text-xs text-slate-400">No active checkout reservations.</p>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -1822,6 +2629,17 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {/* TAB 3C: USERS & ACCESS CONTROL */}
+      {activeTab === "users" && (
+        <AdminUsersTab
+          currentUserId={user.id}
+          searchQuery={searchQuery}
+          onNotice={setNotice}
+          onError={setError}
+          onInvalidate={invalidateAdmin}
+        />
+      )}
+
       {/* TAB 4: IMMUTABLE AUDIT LOG */}
       {activeTab === "audit" && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
@@ -1877,6 +2695,62 @@ export default function AdminDashboardPage() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+      {/* Image Preview Lightbox Modal */}
+      {previewImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${previewImage.productName} image`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  {previewImage.productName}
+                </p>
+                <p className="max-w-[360px] truncate font-mono text-[11px] text-slate-500">
+                  {previewImage.url}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close image preview"
+                onClick={() => setPreviewImage(null)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex max-h-[65vh] items-center justify-center bg-slate-50 p-6">
+              {brokenMediaUrls[previewImage.url] ? (
+                <div className="py-10 text-center text-xs text-rose-600">
+                  Failed to load image from <code className="font-mono">{previewImage.url}</code>
+                </div>
+              ) : (
+                <Image
+                  src={previewImage.url}
+                  alt={previewImage.alt}
+                  width={480}
+                  height={480}
+                  unoptimized
+                  onError={() =>
+                    setBrokenMediaUrls((prev) => ({
+                      ...prev,
+                      [previewImage.url]: true,
+                    }))
+                  }
+                  className="max-h-[55vh] w-auto rounded-lg object-contain"
+                />
+              )}
+            </div>
           </div>
         </div>
       )}

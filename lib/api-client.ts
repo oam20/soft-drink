@@ -1,5 +1,5 @@
 export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 ).replace(/\/+$/, "");
 
 export interface ApiProblem {
@@ -29,7 +29,7 @@ export interface ApiUser {
   email: string;
   full_name: string;
   phone: string | null;
-  role: "consumer" | "admin";
+  role: "consumer" | "ops_staff" | "admin";
   email_verified: boolean;
 }
 
@@ -109,6 +109,68 @@ export interface ApiAuditLog {
   created_at: string;
 }
 
+export interface ApiAdminUser {
+  id: string;
+  email: string;
+  full_name: string;
+  phone: string | null;
+  role: "consumer" | "ops_staff" | "admin";
+  is_active: boolean;
+  is_staff: boolean;
+  email_verified: boolean;
+  created_at: string;
+  updated_at: string;
+  orders_count: number;
+  total_spent_paise: number;
+  active_sessions_count: number;
+}
+
+export interface ApiAdminUserDetail extends ApiAdminUser {
+  addresses: ApiAddress[];
+  recent_orders: ApiOrderSummary[];
+}
+
+export interface ApiStockMovement {
+  id: number;
+  variant_id: string;
+  sku: string;
+  product_name: string;
+  variant_label: string;
+  delta: number;
+  balance_after: number;
+  reason: string;
+  note: string | null;
+  actor_email: string | null;
+  created_at: string;
+}
+
+export interface ApiStockReservation {
+  id: string;
+  order_id: string;
+  variant_id: string;
+  sku: string;
+  product_name: string;
+  qty: number;
+  expires_at: string;
+}
+
+export interface ApiInventoryMovementsResponse {
+  movements: ApiStockMovement[];
+  active_reservations: ApiStockReservation[];
+}
+
+export interface ApiContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  topic: string;
+  message: string;
+  status: "new" | "in_progress" | "closed";
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApiPricingSummary {
   subtotal_paise: number;
   discount_paise: number;
@@ -152,6 +214,16 @@ export interface ApiCheckoutResponse {
     email: string;
     contact: string;
   };
+}
+
+export interface ApiCheckoutQuote {
+  subtotal_paise: number;
+  discount_paise: number;
+  shipping_paise: number;
+  tax_included_paise: number;
+  total_paise: number;
+  currency: string;
+  quote_expires_at: string;
 }
 
 export interface ApiOrderSummary {
@@ -311,12 +383,26 @@ export async function apiRequest<T>(
   const parsed = text ? JSON.parse(text) : {};
 
   if (!res.ok) {
+    const errObj = parsed.error as
+      | {
+          code?: string;
+          message?: string;
+          fields?: Record<string, string[]>;
+        }
+      | undefined;
+    const flatFieldErrors = errObj?.fields
+      ? Object.entries(errObj.fields).map(([field, msgs]) => ({
+          field,
+          message: Array.isArray(msgs) ? msgs[0] : String(msgs),
+        }))
+      : parsed.errors;
+
     throw new ApiProblemError({
       status: res.status,
-      code: parsed.code || "api_error",
+      code: errObj?.code || parsed.code || "api_error",
       title: parsed.title,
-      detail: parsed.detail || res.statusText,
-      errors: parsed.errors,
+      detail: errObj?.message || parsed.detail || res.statusText,
+      errors: flatFieldErrors,
     });
   }
 
@@ -399,6 +485,7 @@ export const adminApi = {
       hsn_code: string;
       gst_rate_bps: number;
       status: "draft" | "active" | "archived";
+      media?: Array<{ kind: "image" | "video"; url: string; alt?: string | null }>;
     },
   ) =>
     apiRequest<ApiProduct>(`/admin/products/${productId}`, {
@@ -430,6 +517,10 @@ export const adminApi = {
     }),
   archiveProduct: (productId: string) =>
     apiRequest<void>(`/admin/products/${productId}`, { method: "DELETE" }),
+  deleteProductPermanent: (productId: string) =>
+    apiRequest<void>(`/admin/products/${productId}?permanent=true`, {
+      method: "DELETE",
+    }),
   createVariant: (
     productId: string,
     payload: {
@@ -447,6 +538,25 @@ export const adminApi = {
       method: "POST",
       body: payload,
     }),
+  updateVariant: (
+    variantId: string,
+    payload: {
+      sku?: string;
+      label?: string;
+      size_ml?: number;
+      pack_qty?: number;
+      mrp_paise?: number;
+      price_paise?: number;
+      low_stock_threshold?: number;
+      is_active?: boolean;
+    },
+  ) =>
+    apiRequest<ApiVariant>(`/admin/variants/${variantId}`, {
+      method: "PATCH",
+      body: payload,
+    }),
+  deleteVariant: (variantId: string) =>
+    apiRequest<void>(`/admin/variants/${variantId}`, { method: "DELETE" }),
   adjustStock: (
     variantId: string,
     payload: {
@@ -458,6 +568,59 @@ export const adminApi = {
     apiRequest<{ variant_id: string; sku: string; stock_on_hand: number }>(
       `/admin/variants/${variantId}/stock`,
       { method: "POST", body: payload },
+    ),
+  listInventoryMovements: (q?: string) => {
+    const sp = new URLSearchParams({ limit: "40" });
+    if (q) sp.set("q", q);
+    return apiRequest<ApiInventoryMovementsResponse>(
+      `/admin/inventory/movements?${sp.toString()}`,
+      { requiresCsrf: false },
+    );
+  },
+  listUsers: (params?: { role?: string; is_active?: string; q?: string }) => {
+    const sp = new URLSearchParams({ page: "1", page_size: "50" });
+    if (params?.role) sp.set("role", params.role);
+    if (params?.is_active) sp.set("is_active", params.is_active);
+    if (params?.q) sp.set("q", params.q);
+    return apiRequest<{ data: ApiAdminUser[]; meta: { total: number } }>(
+      `/admin/users?${sp.toString()}`,
+      { requiresCsrf: false },
+    );
+  },
+  createUser: (payload: {
+    email: string;
+    password: string;
+    full_name: string;
+    phone?: string | null;
+    role: "consumer" | "ops_staff" | "admin";
+    is_active: boolean;
+    email_verified: boolean;
+  }) => apiRequest<ApiAdminUser>("/admin/users", { method: "POST", body: payload }),
+  getUser: (userId: string) =>
+    apiRequest<ApiAdminUserDetail>(`/admin/users/${userId}`, {
+      requiresCsrf: false,
+    }),
+  updateUser: (
+    userId: string,
+    payload: {
+      full_name?: string;
+      phone?: string | null;
+      role?: "consumer" | "ops_staff" | "admin";
+      is_active?: boolean;
+      email_verified?: boolean;
+      password?: string;
+    },
+  ) =>
+    apiRequest<ApiAdminUserDetail>(`/admin/users/${userId}`, {
+      method: "PATCH",
+      body: payload,
+    }),
+  deleteUser: (userId: string) =>
+    apiRequest<void>(`/admin/users/${userId}`, { method: "DELETE" }),
+  revokeUserSessions: (userId: string) =>
+    apiRequest<{ revoked_count: number }>(
+      `/admin/users/${userId}/revoke-sessions`,
+      { method: "POST", body: {} },
     ),
   auditLogs: () =>
     apiRequest<ApiAuditLog[]>("/admin/audit?limit=25", { requiresCsrf: false }),
@@ -497,6 +660,8 @@ export const cartApi = {
   get: () => apiRequest<ApiCart>("/cart", { requiresCsrf: false }),
   addItem: (payload: { variant_id?: string; sku?: string; qty: number }) =>
     apiRequest<ApiCart>("/cart/items", { method: "POST", body: payload }),
+  addItems: (items: Array<{ variant_id?: string; sku?: string; qty: number }>) =>
+    apiRequest<ApiCart>("/cart/items", { method: "POST", body: { items } }),
   updateQty: (itemId: string, qty: number) =>
     apiRequest<ApiCart>(`/cart/items/${itemId}`, { method: "PATCH", body: { qty } }),
   removeItem: (itemId: string) =>
@@ -504,6 +669,15 @@ export const cartApi = {
 };
 
 export const checkoutApi = {
+  getQuote: (payload: {
+    contact: { email: string; phone: string };
+    shipping_address: Omit<ApiAddress, "id">;
+    customer_note?: string;
+  }) =>
+    apiRequest<ApiCheckoutQuote>("/checkout/quote", {
+      method: "POST",
+      body: payload,
+    }),
   createOrder: (
     payload: {
       contact: { email: string; phone: string };
@@ -558,6 +732,11 @@ export const ordersApi = {
     }),
 };
 
+export const contactApi = {
+  submit: (payload: { name: string; email: string; phone?: string; topic: string; message: string; website?: string }) =>
+    apiRequest<ApiContactMessage>("/contact", { method: "POST", body: payload }),
+};
+
 export const queryKeys = {
   me: ["auth", "me"] as const,
   addresses: ["auth", "addresses"] as const,
@@ -571,5 +750,10 @@ export const queryKeys = {
   adminOrders: (status?: string, q?: string) =>
     ["admin", "orders", status ?? "all", q ?? ""] as const,
   adminOrderDetail: (orderNo: string) => ["admin", "order", orderNo] as const,
+  adminUsers: (role?: string, active?: string, q?: string) =>
+    ["admin", "users", role ?? "all", active ?? "all", q ?? ""] as const,
+  adminUserDetail: (userId: string) => ["admin", "user", userId] as const,
+  adminInventoryMovements: (q?: string) =>
+    ["admin", "inventory-movements", q ?? ""] as const,
   adminAudit: ["admin", "audit"] as const,
 };

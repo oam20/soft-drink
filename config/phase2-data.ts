@@ -1,4 +1,4 @@
-import { brand, brandAsset } from "./brand";
+import { brand, productAsset } from "./brand";
 
 export interface ProductGalleryItem {
   src: string;
@@ -17,82 +17,54 @@ export interface ProductSkuMeta {
 }
 
 export const productSkuMeta: Record<string, ProductSkuMeta> = {
-  "prod-citrus-250": {
-    sku: "SOL-CIT-250-01",
+  "prod-zuko-lemon-ginger": {
+    sku: "ZUK-LEM-300-01",
     hsnCode: "22021010",
     gstRateBps: 1800,
-    weightGrams: 275,
-    netQuantity: "250 ml",
+    weightGrams: 540,
+    netQuantity: "300 ml Glass Bottle",
     shelfLife: "9 months from manufacture",
     gallery: [
-      { src: brandAsset("can-citrus.svg"), alt: "Citrus Spark 250 ml Slim Can", label: "Can" },
-      { src: brandAsset("hero-citrus-shoot.jpg"), alt: "Citrus Spark Chilled Pour", label: "Studio" },
-      { src: brandAsset("vision-lifestyle.jpg"), alt: "Citrus Spark Lifestyle Serve", label: "Serve" },
+      {
+        src: productAsset("zuko-lemon-ginger-detail-1.png"),
+        alt: "ZUKO Lemon & Ginger 300 ml Glass Bottle",
+        label: "Primary",
+      },
+      {
+        src: productAsset("zuko-lemon-ginger-detail-2.png"),
+        alt: "Fresh lemon slices and ginger root infusion",
+        label: "View 2",
+      },
+      {
+        src: productAsset("zuko-lemon-ginger-detail-3.png"),
+        alt: "Morning refreshment with ZUKO Lemon & Ginger",
+        label: "View 3",
+      },
     ],
   },
-  "prod-cola-250": {
-    sku: "SOL-COL-250-01",
+  "prod-zuko-cranberry": {
+    sku: "ZUK-CRN-300-01",
     hsnCode: "22021010",
     gstRateBps: 1800,
-    weightGrams: 275,
-    netQuantity: "250 ml",
+    weightGrams: 540,
+    netQuantity: "300 ml Glass Bottle",
     shelfLife: "9 months from manufacture",
     gallery: [
-      { src: brandAsset("can-cola.svg"), alt: "Botanical Cola 250 ml Slim Can", label: "Can" },
-      { src: brandAsset("hero-cola-shoot.jpg"), alt: "Botanical Cola Ice & Spices", label: "Studio" },
-      { src: brandAsset("vision-lifestyle.jpg"), alt: "Botanical Cola Table Serve", label: "Serve" },
-    ],
-  },
-  "prod-citrus-6pk": {
-    sku: "SOL-CIT-250-06",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 1680,
-    netQuantity: "6 × 250 ml (1.5 L)",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("pack-citrus-6.svg"), alt: "Citrus Spark 6-Pack Carton", label: "6-Pack" },
-      { src: brandAsset("can-citrus.svg"), alt: "Individual 250 ml Slim Can", label: "Single" },
-      { src: brandAsset("hero-citrus-shoot.jpg"), alt: "Chilled Citrus Spark", label: "Studio" },
-    ],
-  },
-  "prod-cola-6pk": {
-    sku: "SOL-COL-250-06",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 1680,
-    netQuantity: "6 × 250 ml (1.5 L)",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("pack-cola-6.svg"), alt: "Botanical Cola 6-Pack Carton", label: "6-Pack" },
-      { src: brandAsset("can-cola.svg"), alt: "Individual 250 ml Slim Can", label: "Single" },
-      { src: brandAsset("hero-cola-shoot.jpg"), alt: "Spiced Botanical Cola", label: "Studio" },
-    ],
-  },
-  "prod-citrus-600": {
-    sku: "SOL-CIT-600-01",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 920,
-    netQuantity: "600 ml Glass Bottle",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("bottle-citrus.svg"), alt: "Citrus Spark 600 ml Glass Reserve", label: "Bottle" },
-      { src: brandAsset("vision-lifestyle.jpg"), alt: "Glass Bottles Chilled on Stone", label: "Serve" },
-      { src: brandAsset("hero-citrus-shoot.jpg"), alt: "Citrus Burst", label: "Studio" },
-    ],
-  },
-  "prod-cola-24case": {
-    sku: "SOL-COL-250-24",
-    hsnCode: "22021010",
-    gstRateBps: 1800,
-    weightGrams: 6650,
-    netQuantity: "24 × 250 ml (6 L Party Case)",
-    shelfLife: "9 months from manufacture",
-    gallery: [
-      { src: brandAsset("crate-pack.svg"), alt: "Botanical Cola 24-Can Party Case", label: "Case" },
-      { src: brandAsset("can-cola.svg"), alt: "250 ml Slim Can", label: "Can" },
-      { src: brandAsset("hero-cola-shoot.jpg"), alt: "Botanical Cola Glass Serve", label: "Studio" },
+      {
+        src: productAsset("zuko-cranberry.png"),
+        alt: "ZUKO Cranberry 300 ml Glass Bottle",
+        label: "Primary",
+      },
+      {
+        src: productAsset("zuko-cranberry-2.png"),
+        alt: "Fresh cranberry clusters and botanicals",
+        label: "View 2",
+      },
+      {
+        src: productAsset("zuko-cranberry-3.png"),
+        alt: "Afternoon refreshment with ZUKO Cranberry",
+        label: "View 3",
+      },
     ],
   },
 };
@@ -154,197 +126,6 @@ export function checkPincodeServiceability(rawPin: string): PincodeResult {
     message: `Serviceable in ${match.city}, ${match.state} · Estimated delivery in ${match.estimatedDays}.`,
   };
 }
-
-export interface JobOpening {
-  id: string;
-  tileId: string;
-  title: string;
-  department: string;
-  location: string;
-  employmentType: string;
-  experience: string;
-  summary: string;
-  responsibilities: string[];
-}
-
-export const jobOpenings: JobOpening[] = [
-  {
-    id: "role-flavor-scientist",
-    tileId: "car-rd",
-    title: "Beverage Formulation Scientist",
-    department: "FLAVOR & R&D",
-    location: "Mumbai · Hybrid",
-    employmentType: "Full-time",
-    experience: "3–6 years",
-    summary:
-      "Lead natural botanical extraction trials, carbonation stability testing, and shelf-life validation for upcoming seasonal SKUs.",
-    responsibilities: [
-      "Formulate citrus and spice extract blends with consistent Brix, acidity, and aroma profiles.",
-      "Coordinate pilot canning runs and accelerated shelf-life testing with co-packers.",
-      "Maintain FSSAI formulation dossiers and nutrition panel accuracy.",
-    ],
-  },
-  {
-    id: "role-sensory-qa",
-    tileId: "car-rd",
-    title: "Sensory & Quality Assurance Lead",
-    department: "FLAVOR & R&D",
-    location: "Mumbai · Hybrid",
-    employmentType: "Full-time",
-    experience: "2–4 years",
-    summary:
-      "Own batch-to-batch sensory signoff, dissolved CO₂ QC, and incoming botanical ingredient audits.",
-    responsibilities: [
-      "Run blind tasting panels and establish batch release benchmarks.",
-      "Audit bottling line hygiene, water mineral balance, and crown/seam integrity.",
-    ],
-  },
-  {
-    id: "role-city-trade",
-    tileId: "car-trade",
-    title: "City Trade Manager — Modern Retail & HoReCa",
-    department: "GROWTH & TRADE",
-    location: "Mumbai / Bengaluru / Delhi",
-    employmentType: "Full-time",
-    experience: "3–5 years",
-    summary:
-      "Launch and grow flagship cafes, neighborhood shops, and city pop-up chill points.",
-    responsibilities: [
-      "Onboard neighborhood cafes, bakeries, and local stockists for our Store Locator.",
-      "Manage visibility coolers, tasting activations, and shelf availability.",
-    ],
-  },
-  {
-    id: "role-d2c-growth",
-    tileId: "car-trade",
-    title: "D2C Retention & Customer Experience Lead",
-    department: "GROWTH & TRADE",
-    location: "Mumbai · Hybrid",
-    employmentType: "Full-time",
-    experience: "1–3 years",
-    summary:
-      "Own online customer retention, pincode delivery SLAs, and partnership inquiries from our direct storefront.",
-    responsibilities: [
-      "Coordinate metro cold-chain courier partners and delight repeat online buyers.",
-      "Manage event and cafe partnerships coming through the brand desk.",
-    ],
-  },
-  {
-    id: "role-supply-ops",
-    tileId: "car-ops",
-    title: "Bottling & Cold-Chain Operations Manager",
-    department: "SUPPLY CHAIN",
-    location: "Pune · Plant Ops",
-    employmentType: "Full-time",
-    experience: "4–7 years",
-    summary:
-      "Orchestrate co-packer production scheduling, can/glass inventory, and regional hub replenishment.",
-    responsibilities: [
-      "Plan monthly production runs against direct consumer demand and seasonal launches.",
-      "Manage interstate freight partners and warehouse inventory accuracy.",
-    ],
-  },
-  {
-    id: "role-brand-design",
-    tileId: "car-brand",
-    title: "Senior Brand & Packaging Designer",
-    department: "BRAND STUDIO",
-    location: "Mumbai · Studio",
-    employmentType: "Full-time",
-    experience: "3–6 years",
-    summary:
-      "Shape limited-edition can graphics, retail display kits, and high-craft digital campaigns.",
-    responsibilities: [
-      "Design print-ready aluminium can sleeves, 6-pack cartons, and PoS displays.",
-      "Direct product photography, short-form motion loops, and experiential tasting bars.",
-    ],
-  },
-];
-
-export interface NewsArticleDetail {
-  paragraphs: string[];
-  quote: string;
-  quoteAuthor: string;
-  keyHighlights: string[];
-}
-
-export const newsArticleDetails: Record<string, NewsArticleDetail> = {
-  "solara-debuts-two-signature-sparkling-drinks": {
-    paragraphs: [
-      `${brand.name} launches across Mumbai, Bengaluru, and Delhi NCR with two distinct craft sparkling beverages built specifically for Indian palates: Citrus Spark and Botanical Cola.`,
-      "Rather than relying on synthetic flavor concentrates, our formulation studio worked directly with Nagpur mandarin growers and spice cooperatives to pair cold-pressed citrus oils and Malabar green cardamom with crisp micro-fine carbonation.",
-      "Customers can explore and purchase single 250 ml cans, 6-pack chill cartons, 600 ml reserve glass bottles, and 24-can party cases directly online with transparent tax-inclusive INR pricing.",
-    ],
-    quote:
-      "We wanted a cold soft drink that feels vibrant and honest from the first crack of the can to the final sip over ice.",
-    quoteAuthor: "Head of Beverage Formulation (Placeholder Quote)",
-    keyHighlights: [
-      "Dual launch across D2C online store and 400+ metro retail shelves",
-      "Real Nagpur mandarin juice concentrate & Malabar green cardamom extracts",
-      "100% recyclable slim aluminium cans & flint glass formats",
-    ],
-  },
-  "official-launch-press-release-2026": {
-    paragraphs: [
-      `${brand.legal.companyName} today announced the commissioning of its high-speed Maharashtra canning line alongside a direct-to-consumer e-commerce platform built for India.`,
-      "The facility integrates closed-loop CIP water recovery and nitrogen-dosed slim aluminium canning—cutting water intensity per litre produced while preserving delicate aromatic top-notes without heavy preservatives.",
-      "Consumer orders dispatch from regional cold-ready hubs with live AWB tracking and automated GST tax-breakup invoices.",
-    ],
-    quote:
-      "Investing early in closed-loop bottling and direct digital infrastructure lets us scale cleanly across Indian metros.",
-    quoteAuthor: "Operations & Supply Chain Desk (Placeholder Quote)",
-    keyHighlights: [
-      "High-speed 250 ml slim-can & 600 ml glass bottling capability",
-      "32% lower process water intensity via closed-loop CIP recovery",
-      "Direct-to-consumer fulfillment across major Indian metros",
-    ],
-  },
-  "infinitely-recyclable-slim-can-commitment": {
-    paragraphs: [
-      "Packaging accounts for one of the largest environmental footprints in ready-to-drink beverages. From day one, we eliminated multi-layer plastic shrink sleeves that contaminate aluminium recycling streams.",
-      "Our 250 ml slim cans are printed directly onto bare aluminium stock, chilling rapidly in retail coolers while weighing a fraction of legacy glass formats on long-haul lanes.",
-      "For tabletop sharing and HoReCa dining, our 600 ml flint glass reserve format uses crown caps and high-recycled-cullet glass.",
-    ],
-    quote:
-      "Recyclability has to be engineered into the ink, can alloy, and carton adhesive—not added as an afterthought.",
-    quoteAuthor: "Packaging Engineering Team (Placeholder Quote)",
-    keyHighlights: [
-      "Zero plastic shrink-sleeves on slim aluminium cans",
-      "Faster chill curve and lighter freight weight per litre",
-      "Recyclable paperboard 6-pack & 24-can master cartons",
-    ],
-  },
-  "cafes-and-neighborhood-store-rollout": {
-    paragraphs: [
-      "Independent cafes, bakeries, restaurants, and neighborhood gourmet stores represent the heartbeat of Indian beverage discovery.",
-      "Our interactive Store Locator helps you search by Indian city, 6-digit pincode, or live location to find chilled Citrus Spark and Botanical Cola stocked nearest to your neighborhood.",
-      "Prefer doorstep convenience? Order chilled single cans, 6-packs, or 24-can party cases straight from our storefront with fast metro dispatch.",
-    ],
-    quote:
-      "Great craft sodas belong both in your favorite neighborhood cafe cooler and your home fridge.",
-    quoteAuthor: "Retail & Community Partnerships Lead (Placeholder Quote)",
-    keyHighlights: [
-      "Interactive map covering shops, cafes, restaurants, and flagships",
-      "Instant pincode and geolocation distance sorting across metros",
-      "Same clean tax-inclusive MRP across neighborhood shelves and online",
-    ],
-  },
-  "mumbai-flavor-studio-behind-the-scenes": {
-    paragraphs: [
-      "Creating a spiced botanical cola without cloying artificial sweetness took more than 90 bench trials at our Mumbai flavor studio.",
-      "Our team balanced roasted cane caramel depth with green cardamom, star anise, and tangy tamarind extract—tuning carbonation pressure specifically so the spice aromatics lift cleanly at 4°C.",
-      "Behind every batch sits a small multidisciplinary team of food scientists, sensory analysts, packaging designers, and supply-chain engineers.",
-    ],
-    quote:
-      "Every tiny adjustment in tamarind acidity or bubble size changes how the cardamom finishes on the palate.",
-    quoteAuthor: "Sensory Lab Team (Placeholder Quote)",
-    keyHighlights: [
-      "90+ benchtop botanical trials before locking the launch recipe",
-      "Tuned micro-carbonation engineered for 4°C glass pours",
-      "Small-batch sensory QC on every production run",
-    ],
-  },
-};
 
 export interface LegalDocument {
   slug: string;

@@ -14,11 +14,18 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import type { ApiUser } from "@/lib/api-client";
 
-export type AdminTabId = "overview" | "catalog" | "inventory" | "orders" | "audit";
+export type AdminTabId =
+  | "overview"
+  | "catalog"
+  | "inventory"
+  | "orders"
+  | "users"
+  | "audit";
 
 const NAV_ITEMS: Array<{
   id: AdminTabId;
@@ -29,6 +36,7 @@ const NAV_ITEMS: Array<{
   { id: "orders", label: "Orders & Fulfillment", icon: Receipt },
   { id: "catalog", label: "Catalog & SKUs", icon: Package },
   { id: "inventory", label: "Inventory Stock", icon: Boxes },
+  { id: "users", label: "Users & Access", icon: Users },
   { id: "audit", label: "Audit Log", icon: Activity },
 ];
 
@@ -71,7 +79,7 @@ export function AdminShell({
             </span>
             <div>
               <p className="text-sm font-bold tracking-tight text-white">
-                SOLARA OPS
+                ZUKO OPS
               </p>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                 Admin Console
@@ -185,7 +193,7 @@ export function AdminShell({
             </button>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                SOLARA / Operations
+                ZUKO / Operations
               </p>
               <h1 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                 {activeLabel}
@@ -200,7 +208,7 @@ export function AdminShell({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search SKU or product..."
+                placeholder="Search SKU, product, order, user..."
                 className="h-10 w-56 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs font-medium text-slate-900 outline-none focus:border-slate-900 focus:bg-white lg:w-72"
               />
             </div>

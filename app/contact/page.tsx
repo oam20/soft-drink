@@ -1,16 +1,24 @@
-import { PhasePreviewPage } from "@/components/showcase/PhasePreviewPage";
+import type { Metadata } from "next";
+import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
+import { ZukoContactClient } from "@/components/showcase/zuko/ZukoContactClient";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Contact — ZUKO",
+  },
+  description:
+    "Questions about our flavours, orders, or wholesale? Drop us a note and our ZUKO team will get back to you.",
+  openGraph: {
+    title: "Contact — ZUKO",
+    description: "Say hello to ZUKO customer support, wholesale, and press desk.",
+    type: "website",
+  },
+};
 
 export default function ContactPage() {
   return (
-    <PhasePreviewPage
-      phaseLabel="Phase 5 · Contact & Topic Routing"
-      title="Contact & Enquiries"
-      description="Topic-routed enquiry form saved to the admin inbox and dispatched to configurable per-topic email addresses."
-      plannedFeatures={[
-        "Topics: General, Order Support, Partnerships, Press, Careers",
-        "Spam defense: honeypot field, 5/hour/IP rate limit, Cloudflare Turnstile",
-        "Auto-acknowledgement email to sender + Admin status workflow",
-      ]}
-    />
+    <ShowcaseShell>
+      <ZukoContactClient />
+    </ShowcaseShell>
   );
 }

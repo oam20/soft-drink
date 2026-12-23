@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { ShowcaseShell } from "@/components/showcase/ShowcaseShell";
 import { ProductCatalogClient } from "@/components/shop/ProductCatalogClient";
-import { brand } from "@/config/brand";
 
 export const metadata: Metadata = {
-  title: "Products & Packs",
-  description: `Shop ${brand.name} craft sparkling beverages—Citrus Spark and Botanical Cola in slim cans, glass bottles, 6-packs, and 24-can cases across India.`,
+  title: {
+    absolute: "Our Drinks — ZUKO",
+  },
+  description:
+    "Two vibrant flavours with added dietary fiber, bottled in tall transparent glass with brushed gold caps. Choose Lemon & Ginger, Cranberry, or The ZUKO Duo Pack.",
   openGraph: {
-    title: `Products & Packs · ${brand.name}`,
-    description: `Explore ${brand.name} sparkling drinks with tax-inclusive INR pricing and India-wide delivery checks.`,
+    title: "Our Drinks — ZUKO",
+    description:
+      "Explore ZUKO Lemon & Ginger, Cranberry, and The ZUKO Duo Pack.",
   },
 };
 

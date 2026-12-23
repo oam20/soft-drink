@@ -7,8 +7,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/products", "/about", "/careers", "/news", "/stores", "/contact", "/legal"],
-        disallow: ["/account", "/checkout", "/admin", "/orders/track", "/maintenance"],
+        allow: ["/", "/products", "/about", "/why-fiber", "/contact", "/legal"],
+        disallow: ["/account", "/checkout", "/admin", "/orders/track"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
