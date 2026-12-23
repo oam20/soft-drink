@@ -159,6 +159,25 @@ export interface ApiInventoryMovementsResponse {
   active_reservations: ApiStockReservation[];
 }
 
+export interface ApiTopicRoute {
+  topic: string;
+  recipient_email: string;
+  is_active: boolean;
+  is_custom: boolean;
+}
+
+export interface ApiAdminPincode {
+  pincode: string;
+  city: string;
+  district: string | null;
+  state: string;
+  state_code: string;
+  is_serviceable: boolean;
+  delivery_days_min: number | null;
+  delivery_days_max: number | null;
+  shipping_zone: string | null;
+}
+
 export interface ApiContactMessage {
   id: string;
   name: string;
@@ -622,6 +641,86 @@ export const adminApi = {
       `/admin/users/${userId}/revoke-sessions`,
       { method: "POST", body: {} },
     ),
+  listContactMessages: (params?: { status?: string; topic?: string; q?: string }) => {
+    const sp = new URLSearchParams();
+    if (params?.status) sp.set("status", params.status);
+    if (params?.topic) sp.set("topic", params.topic);
+    if (params?.q) sp.set("q", params.q);
+    return apiRequest<ApiContactMessage[]>(
+      `/admin/contact/messages${sp.size ? `?${sp.toString()}` : ""}`,
+      { requiresCsrf: false },
+    );
+  },
+  updateContactMessageStatus: (
+    messageId: string,
+    status: ApiContactMessage["status"],
+  ) =>
+    apiRequest<ApiContactMessage>(`/admin/contact/messages/${messageId}`, {
+      method: "PATCH",
+      body: { status },
+    }),
+  deleteContactMessage: (messageId: string) =>
+    apiRequest<void>(`/admin/contact/messages/${messageId}`, {
+      method: "DELETE",
+    }),
+  listTopicRoutes: () =>
+    apiRequest<ApiTopicRoute[]>("/admin/contact/topics", {
+      requiresCsrf: false,
+    }),
+  upsertTopicRoute: (payload: {
+    topic: string;
+    recipient_email: string;
+    is_active: boolean;
+  }) =>
+    apiRequest<ApiTopicRoute>("/admin/contact/topics", {
+      method: "PUT",
+      body: payload,
+    }),
+  listPincodes: (params?: { q?: string; is_serviceable?: string }) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set("q", params.q);
+    if (params?.is_serviceable) sp.set("is_serviceable", params.is_serviceable);
+    return apiRequest<ApiAdminPincode[]>(
+      `/admin/pincodes${sp.size ? `?${sp.toString()}` : ""}`,
+      { requiresCsrf: false },
+    );
+  },
+  createPincode: (payload: {
+    pincode: string;
+    city: string;
+    district?: string | null;
+    state: string;
+    state_code: string;
+    is_serviceable: boolean;
+    delivery_days_min?: number | null;
+    delivery_days_max?: number | null;
+    shipping_zone?: string | null;
+  }) =>
+    apiRequest<ApiAdminPincode>("/admin/pincodes", {
+      method: "POST",
+      body: payload,
+    }),
+  updatePincode: (
+    pincode: string,
+    payload: {
+      city?: string;
+      district?: string | null;
+      state?: string;
+      state_code?: string;
+      is_serviceable?: boolean;
+      delivery_days_min?: number | null;
+      delivery_days_max?: number | null;
+      shipping_zone?: string | null;
+    },
+  ) =>
+    apiRequest<ApiAdminPincode>(`/admin/pincodes/${encodeURIComponent(pincode)}`, {
+      method: "PATCH",
+      body: payload,
+    }),
+  deletePincode: (pincode: string) =>
+    apiRequest<void>(`/admin/pincodes/${encodeURIComponent(pincode)}`, {
+      method: "DELETE",
+    }),
   auditLogs: () =>
     apiRequest<ApiAuditLog[]>("/admin/audit?limit=25", { requiresCsrf: false }),
   listOrders: (params?: { status?: string; q?: string }) => {
@@ -755,5 +854,10 @@ export const queryKeys = {
   adminUserDetail: (userId: string) => ["admin", "user", userId] as const,
   adminInventoryMovements: (q?: string) =>
     ["admin", "inventory-movements", q ?? ""] as const,
+  adminContactMessages: (status?: string, topic?: string, q?: string) =>
+    ["admin", "contact-messages", status ?? "all", topic ?? "all", q ?? ""] as const,
+  adminTopicRoutes: ["admin", "contact-topics"] as const,
+  adminPincodes: (svc?: string, q?: string) =>
+    ["admin", "pincodes", svc ?? "all", q ?? ""] as const,
   adminAudit: ["admin", "audit"] as const,
 };

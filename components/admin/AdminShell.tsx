@@ -8,7 +8,9 @@ import {
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
+  MessageSquare,
   Package,
   Receipt,
   RefreshCw,
@@ -25,6 +27,8 @@ export type AdminTabId =
   | "inventory"
   | "orders"
   | "users"
+  | "messages"
+  | "pincodes"
   | "audit";
 
 const NAV_ITEMS: Array<{
@@ -37,6 +41,8 @@ const NAV_ITEMS: Array<{
   { id: "catalog", label: "Catalog & SKUs", icon: Package },
   { id: "inventory", label: "Inventory Stock", icon: Boxes },
   { id: "users", label: "Users & Access", icon: Users },
+  { id: "messages", label: "Inquiries & Routing", icon: MessageSquare },
+  { id: "pincodes", label: "Pincodes & Delivery", icon: MapPin },
   { id: "audit", label: "Audit Log", icon: Activity },
 ];
 

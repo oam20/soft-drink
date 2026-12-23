@@ -29,6 +29,8 @@ import {
   X,
 } from "lucide-react";
 import { AdminShell, type AdminTabId } from "@/components/admin/AdminShell";
+import { AdminMessagesTab } from "@/components/admin/AdminMessagesTab";
+import { AdminPincodesTab } from "@/components/admin/AdminPincodesTab";
 import { AdminUsersTab } from "@/components/admin/AdminUsersTab";
 import {
   ApiProblemError,
@@ -179,6 +181,9 @@ export default function AdminDashboardPage() {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "user"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "inventory-movements"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "contact-messages"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "contact-topics"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "pincodes"] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.adminAudit }),
     ]);
   };
@@ -2633,6 +2638,26 @@ export default function AdminDashboardPage() {
       {activeTab === "users" && (
         <AdminUsersTab
           currentUserId={user.id}
+          searchQuery={searchQuery}
+          onNotice={setNotice}
+          onError={setError}
+          onInvalidate={invalidateAdmin}
+        />
+      )}
+
+      {/* TAB 3D: CUSTOMER INQUIRIES & TOPIC ROUTING */}
+      {activeTab === "messages" && (
+        <AdminMessagesTab
+          searchQuery={searchQuery}
+          onNotice={setNotice}
+          onError={setError}
+          onInvalidate={invalidateAdmin}
+        />
+      )}
+
+      {/* TAB 3E: SERVICEABLE PINCODES & DELIVERY */}
+      {activeTab === "pincodes" && (
+        <AdminPincodesTab
           searchQuery={searchQuery}
           onNotice={setNotice}
           onError={setError}
