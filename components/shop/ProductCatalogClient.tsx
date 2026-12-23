@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ShoppingBag } from "lucide-react";
-import { cartApi, queryKeys } from "@/lib/api-client";
+import { formatINR } from "@/config/showcase-data";
 import { useDemoStore } from "@/lib/demo-store";
+import { useAddToBagMutation } from "@/lib/use-cart-mutations";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import {
   findZukoCatalogProduct,
+  getZukoDuoSummary,
   resolveZukoDuoSkus,
   resolveZukoSku,
 } from "@/lib/zuko-catalog";
@@ -17,29 +18,18 @@ import {
 export function ProductCatalogClient() {
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   const openCart = useDemoStore((s) => s.openCart);
-  const queryClient = useQueryClient();
-  const liveProducts = useLiveCatalogProducts({ allowStaticFallback: false });
-  const lemonSlug =
-    findZukoCatalogProduct(liveProducts, "lemon")?.slug ?? "zuko-lemon-ginger";
-  const cranberrySlug =
-    findZukoCatalogProduct(liveProducts, "cranberry")?.slug ?? "zuko-cranberry";
+  const liveProducts = useLiveCatalogProducts();
+  const lemonProduct = findZukoCatalogProduct(liveProducts, "lemon");
+  const cranberryProduct = findZukoCatalogProduct(liveProducts, "cranberry");
+  const lemonSlug = lemonProduct?.slug ?? "zuko-lemon-ginger";
+  const cranberrySlug = cranberryProduct?.slug ?? "zuko-cranberry";
+  const duoSummary = getZukoDuoSummary(liveProducts);
 
-  const addMutation = useMutation({
-    mutationFn: async (items: Array<{ sku: string; qty: number }>) => {
-      let latestCart = await cartApi.addItem(items[0]);
-      for (const entry of items.slice(1)) {
-        latestCart = await cartApi.addItem(entry);
-      }
-      return latestCart;
-    },
-    onSuccess: (cart) => {
-      setCartNotice(null);
-      queryClient.setQueryData(queryKeys.cart, cart);
-      openCart();
-    },
-    onError: () => {
-      setCartNotice("Could not add to bag right now. Please try again shortly.");
-    },
+  const addMutation = useAddToBagMutation({
+    catalog: liveProducts,
+    onOpenCart: openCart,
+    onSuccess: () => setCartNotice(null),
+    onError: (msg) => setCartNotice(msg),
   });
 
   return (
@@ -103,7 +93,7 @@ export function ProductCatalogClient() {
                   Bottle Size
                 </span>
                 <span className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
-                  [Volume placeholder]
+                  {lemonProduct?.variantLabel ?? "300 ml Glass Bottle"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -111,7 +101,7 @@ export function ProductCatalogClient() {
                   Price
                 </span>
                 <span className="font-zuko-display text-[24px] font-bold leading-[30px] tracking-[-0.2px] text-[#292723] tabular-nums">
-                  [Price placeholder]
+                  {formatINR(lemonProduct?.pricePaise ?? 12000)}
                 </span>
               </div>
             </div>
@@ -173,7 +163,7 @@ export function ProductCatalogClient() {
                   Bottle Size
                 </span>
                 <span className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
-                  [Volume placeholder]
+                  {cranberryProduct?.variantLabel ?? "300 ml Glass Bottle"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -181,7 +171,7 @@ export function ProductCatalogClient() {
                   Price
                 </span>
                 <span className="font-zuko-display text-[24px] font-bold leading-[30px] tracking-[-0.2px] text-[#292723] tabular-nums">
-                  [Price placeholder]
+                  {formatINR(cranberryProduct?.pricePaise ?? 12000)}
                 </span>
               </div>
             </div>
@@ -240,21 +230,28 @@ export function ProductCatalogClient() {
               </p>
 
               <div className="flex w-full flex-col gap-2 rounded-[24px] bg-[#FFF9EF] p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
                     Bundle Quantity
                   </span>
                   <span className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
-                    [Pack size placeholder]
+                    {duoSummary.bundleLabel}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
                     Price
                   </span>
-                  <span className="font-zuko-display text-[24px] font-bold leading-[30px] tracking-[-0.2px] text-[#292723] tabular-nums">
-                    [Price placeholder]
-                  </span>
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+                    <span className="font-zuko-display text-[24px] font-bold leading-[30px] tracking-[-0.2px] text-[#292723] tabular-nums">
+                      {formatINR(duoSummary.pricePaise)}
+                    </span>
+                    {duoSummary.mrpPaise > duoSummary.pricePaise && (
+                      <span className="font-zuko-body text-[14px] leading-[20px] text-[#615E57] line-through tabular-nums">
+                        {formatINR(duoSummary.mrpPaise)}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 

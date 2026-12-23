@@ -116,3 +116,25 @@ export function resolveZukoDuoSkus(
     resolveZukoSku(liveProducts, "cranberry"),
   ];
 }
+
+/** Computes live database-backed quantity, bottle size, and pricing for The ZUKO Duo Pack. */
+export function getZukoDuoSummary(liveProducts: ShowcaseProduct[]) {
+  const lemon = findZukoCatalogProduct(liveProducts, "lemon");
+  const cranberry = findZukoCatalogProduct(liveProducts, "cranberry");
+  const lemonQty = lemon?.packQty ?? 1;
+  const cranberryQty = cranberry?.packQty ?? 1;
+  const totalBottles = lemonQty + cranberryQty;
+  const bottleSizeMl = lemon?.sizeMl ?? cranberry?.sizeMl ?? 300;
+  const pricePaise =
+    (lemon?.pricePaise ?? 12000) + (cranberry?.pricePaise ?? 12000);
+  const mrpPaise =
+    (lemon?.mrpPaise ?? 14000) + (cranberry?.mrpPaise ?? 14000);
+
+  return {
+    totalBottles,
+    bundleLabel: `${totalBottles} × ${bottleSizeMl} ml Bottles (${lemonQty} Lemon & Ginger + ${cranberryQty} Cranberry)`,
+    pricePaise,
+    mrpPaise,
+    inStock: Boolean(lemon?.inStock ?? true) && Boolean(cranberry?.inStock ?? true),
+  };
+}

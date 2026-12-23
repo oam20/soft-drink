@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
 import { authApi, cartApi, queryKeys } from "@/lib/api-client";
+import { useCartMutations } from "@/lib/use-cart-mutations";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { getZukoCartItemVisual, resolveZukoSku } from "@/lib/zuko-catalog";
 
@@ -23,7 +24,6 @@ export function ZukoCartClient() {
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [cartNotice, setCartNotice] = useState<string | null>(null);
 
-  const queryClient = useQueryClient();
   const liveProducts = useLiveCatalogProducts();
 
   const meQuery = useQuery({
@@ -38,27 +38,9 @@ export function ZukoCartClient() {
     retry: false,
   });
 
-  const updateMutation = useMutation({
-    mutationFn: ({ itemId, qty }: { itemId: string; qty: number }) =>
-      qty <= 0 ? cartApi.removeItem(itemId) : cartApi.updateQty(itemId, qty),
-    onSuccess: (cart) => {
-      setCartNotice(null);
-      queryClient.setQueryData(queryKeys.cart, cart);
-    },
-    onError: () => {
-      setCartNotice("Unable to update item quantity right now.");
-    },
-  });
-
-  const addMutation = useMutation({
-    mutationFn: (sku: string) => cartApi.addItem({ sku, qty: 1 }),
-    onSuccess: (cart) => {
-      setCartNotice(null);
-      queryClient.setQueryData(queryKeys.cart, cart);
-    },
-    onError: () => {
-      setCartNotice("Could not add to bag right now. Please try again shortly.");
-    },
+  const { updateMutation, addMutation } = useCartMutations({
+    onSuccess: () => setCartNotice(null),
+    onError: (msg) => setCartNotice(msg),
   });
 
   const items = cartQuery.data?.items ?? [];
@@ -157,7 +139,6 @@ export function ZukoCartClient() {
                           <div className="inline-flex items-center gap-2 rounded-full bg-[#EDE5D8] p-1">
                             <button
                               type="button"
-                              disabled={updateMutation.isPending}
                               onClick={() =>
                                 updateMutation.mutate({
                                   itemId: item.id,
@@ -165,7 +146,7 @@ export function ZukoCartClient() {
                                 })
                               }
                               aria-label={`Decrease quantity of ${item.product_name}`}
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors duration-150 hover:bg-[#F4CE45] disabled:opacity-50"
+                              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors duration-150 hover:bg-[#F4CE45]"
                             >
                               <Minus className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -174,7 +155,6 @@ export function ZukoCartClient() {
                             </span>
                             <button
                               type="button"
-                              disabled={updateMutation.isPending}
                               onClick={() =>
                                 updateMutation.mutate({
                                   itemId: item.id,
@@ -182,7 +162,7 @@ export function ZukoCartClient() {
                                 })
                               }
                               aria-label={`Increase quantity of ${item.product_name}`}
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors duration-150 hover:bg-[#F4CE45] disabled:opacity-50"
+                              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors duration-150 hover:bg-[#F4CE45]"
                             >
                               <Plus className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -190,11 +170,10 @@ export function ZukoCartClient() {
 
                           <button
                             type="button"
-                            disabled={updateMutation.isPending}
                             onClick={() =>
                               updateMutation.mutate({ itemId: item.id, qty: 0 })
                             }
-                            className="inline-flex items-center gap-1 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#615E57] transition-colors duration-150 hover:text-[#BA1A1A] disabled:opacity-50"
+                            className="inline-flex items-center gap-1 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#615E57] transition-colors duration-150 hover:text-[#BA1A1A]"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                             <span>Remove</span>

@@ -90,13 +90,16 @@ export function mergeApiProductsWithShowcase(
     matchedProductIds.add(prodMatch.id);
 
     const primaryImage = prodMatch.media?.[0]?.url || sp.image;
-    const variant = skuMatch?.variant;
+    const variant = skuMatch?.variant ?? prodMatch.variants[0];
 
     return {
       ...sp,
       variantId: variant?.id ?? sp.variantId,
       sku: variant?.sku ?? sp.sku ?? productSkuMeta[sp.id]?.sku,
       name: variant && prodMatch.variants.length === 1 ? prodMatch.name : sp.name,
+      variantLabel: variant?.label ?? sp.variantLabel,
+      sizeMl: variant?.size_ml ?? sp.sizeMl,
+      packQty: variant?.pack_qty ?? sp.packQty,
       tagline: prodMatch.tagline || sp.tagline,
       description: prodMatch.description || sp.description,
       ingredients: prodMatch.ingredients || sp.ingredients,

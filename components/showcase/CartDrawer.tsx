@@ -3,23 +3,24 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { formatINR } from "@/config/showcase-data";
 import { ApiCartLine, authApi, cartApi, queryKeys } from "@/lib/api-client";
 import { useDemoStore } from "@/lib/demo-store";
+import { useCartMutations } from "@/lib/use-cart-mutations";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
 import { getZukoCartItemVisual, resolveZukoSku } from "@/lib/zuko-catalog";
 
 export function CartDrawer() {
   const { isCartOpen, closeCart } = useDemoStore();
   const [drawerNotice, setDrawerNotice] = useState<string | null>(null);
-  const queryClient = useQueryClient();
-  const liveProducts = useLiveCatalogProducts();
+  const liveProducts = useLiveCatalogProducts({ enabled: isCartOpen });
 
   const meQuery = useQuery({
     queryKey: queryKeys.me,
     queryFn: authApi.me,
+    enabled: isCartOpen,
     retry: false,
   });
 
@@ -30,27 +31,9 @@ export function CartDrawer() {
     retry: false,
   });
 
-  const updateMutation = useMutation({
-    mutationFn: ({ itemId, qty }: { itemId: string; qty: number }) =>
-      qty <= 0 ? cartApi.removeItem(itemId) : cartApi.updateQty(itemId, qty),
-    onSuccess: (cart) => {
-      setDrawerNotice(null);
-      queryClient.setQueryData(queryKeys.cart, cart);
-    },
-    onError: () => {
-      setDrawerNotice("Unable to update bag item right now.");
-    },
-  });
-
-  const addMutation = useMutation({
-    mutationFn: (sku: string) => cartApi.addItem({ sku, qty: 1 }),
-    onSuccess: (cart) => {
-      setDrawerNotice(null);
-      queryClient.setQueryData(queryKeys.cart, cart);
-    },
-    onError: () => {
-      setDrawerNotice("Could not add to bag right now.");
-    },
+  const { updateMutation, addMutation } = useCartMutations({
+    onSuccess: () => setDrawerNotice(null),
+    onError: (msg) => setDrawerNotice(msg),
   });
 
   useEffect(() => {
@@ -141,10 +124,10 @@ export function CartDrawer() {
                         </span>
                         <button
                           type="button"
-                          disabled={updateMutation.isPending}
+                          disabled={item.id.startsWith("optimistic-")}
                           onClick={() => updateMutation.mutate({ itemId: item.id, qty: 0 })}
                           aria-label={`Remove ${item.product_name}`}
-                          className="text-[#615E57] transition-colors duration-150 hover:text-[#BA1A1A] disabled:opacity-50"
+                          className="text-[#615E57] transition-colors duration-150 hover:text-[#BA1A1A] disabled:opacity-40"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -161,12 +144,12 @@ export function CartDrawer() {
                         <div className="inline-flex items-center gap-1 rounded-full bg-[#EDE5D8] p-1">
                           <button
                             type="button"
-                            disabled={updateMutation.isPending}
+                            disabled={item.id.startsWith("optimistic-")}
                             onClick={() =>
                               updateMutation.mutate({ itemId: item.id, qty: item.qty - 1 })
                             }
                             aria-label={`Decrease quantity of ${item.product_name}`}
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors hover:bg-[#F4CE45] disabled:opacity-50"
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors hover:bg-[#F4CE45] disabled:opacity-40"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -175,12 +158,12 @@ export function CartDrawer() {
                           </span>
                           <button
                             type="button"
-                            disabled={updateMutation.isPending}
+                            disabled={item.id.startsWith("optimistic-")}
                             onClick={() =>
                               updateMutation.mutate({ itemId: item.id, qty: item.qty + 1 })
                             }
                             aria-label={`Increase quantity of ${item.product_name}`}
-                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors hover:bg-[#F4CE45] disabled:opacity-50"
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF9EF] text-[#292723] transition-colors hover:bg-[#F4CE45] disabled:opacity-40"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

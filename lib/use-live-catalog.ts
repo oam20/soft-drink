@@ -6,10 +6,14 @@ import { ShowcaseProduct, showcaseProducts } from "@/config/showcase-data";
 import { catalogApi, queryKeys } from "./api-client";
 import { mergeApiProductsWithShowcase } from "./catalog-mapper";
 
-export function useLiveCatalogProducts(options: { allowStaticFallback?: boolean } = {}): ShowcaseProduct[] {
+export function useLiveCatalogProducts(
+  options: { allowStaticFallback?: boolean; enabled?: boolean } = {}
+): ShowcaseProduct[] {
   const catalogQuery = useQuery({
     queryKey: queryKeys.catalogProducts,
     queryFn: catalogApi.listProducts,
+    enabled: options.enabled ?? true,
+    staleTime: 120_000,
     retry: false,
   });
 

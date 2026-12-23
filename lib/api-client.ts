@@ -550,6 +550,8 @@ export const cartApi = {
   get: () => apiRequest<ApiCart>("/cart", { requiresCsrf: false }),
   addItem: (payload: { variant_id?: string; sku?: string; qty: number }) =>
     apiRequest<ApiCart>("/cart/items", { method: "POST", body: payload }),
+  addItems: (items: Array<{ variant_id?: string; sku?: string; qty: number }>) =>
+    apiRequest<ApiCart>("/cart/items", { method: "POST", body: { items } }),
   updateQty: (itemId: string, qty: number) =>
     apiRequest<ApiCart>(`/cart/items/${itemId}`, { method: "PATCH", body: { qty } }),
   removeItem: (itemId: string) =>

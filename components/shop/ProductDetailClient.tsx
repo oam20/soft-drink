@@ -37,6 +37,7 @@ export function ProductDetailClient({
   const liveProductQuery = useQuery({
     queryKey: queryKeys.catalogProduct(product.slug),
     queryFn: () => catalogApi.getProduct(product.slug),
+    staleTime: 120_000,
     retry: false,
   });
 
@@ -153,8 +154,24 @@ export function ProductDetailClient({
 
   const isCranberry = resolvedProduct.slug.includes("cranberry");
   const frameBg = isCranberry ? "#F6DDE5" : resolvedProduct.themeBg || "#F4CE45";
+  const goodThings = isCranberry
+    ? {
+        image: "/images/zuko/image_4.png",
+        alt: "Fresh glossy red cranberries, berry clusters, and green leaves",
+        headline: "CRISP CRANBERRY, VIBRANTLY BALANCED",
+        desc: "Tart cranberry clusters and natural green leaf freshness blended with added dietary fiber for a bold, juicy, feel-good pour.",
+        cardBg: "bg-[#F6DDE5]",
+      }
+    : {
+        image: "/images/zuko/image_3.png",
+        alt: "Fresh yellow lemons, lemon slices, ginger roots, and green leaves",
+        headline: "ZESTY CITRUS MEETS WARMING GINGER",
+        desc: "Bright lemon slices, earthy ginger root, and crisp green botanical notes paired with added dietary fiber for a lively, sun-drenched sip.",
+        cardBg: "bg-[#F4CE45]",
+      };
 
   return (
+    <>
     <div className="bg-[#FFF9EF] py-12 font-zuko-body text-[#292723] lg:py-[72px]">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 lg:px-16">
         {/* Breadcrumb */}
@@ -580,5 +597,70 @@ export function ProductDetailClient({
         </div>
       </div>
     </div>
+
+    {/* GOOD THINGS INSIDE SECTION */}
+    <section
+      id="ingredients"
+      aria-label="Good Things Inside"
+      className="bg-[#EDE5D8] py-[72px] font-zuko-body text-[#292723] lg:py-24"
+    >
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 lg:px-16">
+        <div className="flex flex-col gap-2">
+          <h2 className="font-zuko-display text-[28px] font-extrabold uppercase leading-[32px] tracking-[-0.4px] text-[#292723] lg:text-[56px] lg:leading-[60px] lg:tracking-[-1.2px]">
+            GOOD THINGS INSIDE.
+          </h2>
+          <p className="font-zuko-body text-[18px] leading-[28px] text-[#615E57]">
+            What goes into every bottle of {resolvedProduct.name}.
+          </p>
+        </div>
+
+        <div
+          className={`grid grid-cols-1 items-center gap-8 rounded-[32px] ${goodThings.cardBg} p-8 text-[#292723] lg:grid-cols-12 lg:p-12`}
+        >
+          <div className="lg:col-span-5">
+            <Image
+              src={goodThings.image}
+              alt={goodThings.alt}
+              width={640}
+              height={640}
+              className="aspect-square w-full rounded-[32px] object-cover"
+            />
+          </div>
+
+          <div className="flex flex-col gap-6 lg:col-span-7">
+            <h3 className="font-zuko-display text-[28px] font-extrabold uppercase leading-[32px] tracking-[-0.4px] text-[#292723] lg:text-[44px] lg:leading-[48px] lg:tracking-[-0.8px]">
+              {goodThings.headline}
+            </h3>
+            <p className="max-w-prose font-zuko-body text-[18px] leading-[28px] text-[#292723]">
+              {goodThings.desc}
+            </p>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1 rounded-[24px] bg-[#FFF9EF] p-6">
+                <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#615E57]">
+                  Ingredients List
+                </span>
+                <p className="font-zuko-body text-[14px] leading-[20px] text-[#292723] text-balance">
+                  {resolvedProduct.ingredients}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1 rounded-[24px] bg-[#FFF9EF] p-6">
+                <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#615E57]">
+                  Nutritional Information
+                </span>
+                <p className="font-zuko-body text-[14px] leading-[20px] text-[#292723] text-balance">
+                  Per 100 ml: Energy {resolvedProduct.nutritionPer100ml.energy}, Carbs{" "}
+                  {resolvedProduct.nutritionPer100ml.carbs} (Sugars{" "}
+                  {resolvedProduct.nutritionPer100ml.sugars}), Sodium{" "}
+                  {resolvedProduct.nutritionPer100ml.sodium}. Bottled in{" "}
+                  {resolvedProduct.variantLabel} with added soluble dietary fiber.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </>
   );
 }

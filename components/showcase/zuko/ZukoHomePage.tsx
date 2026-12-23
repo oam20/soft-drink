@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CupSoda,
   ShoppingBag,
@@ -12,10 +11,16 @@ import {
   Sun,
   Wine,
 } from "lucide-react";
-import { cartApi, queryKeys } from "@/lib/api-client";
+import { formatINR } from "@/config/showcase-data";
 import { useDemoStore } from "@/lib/demo-store";
+import { useAddToBagMutation } from "@/lib/use-cart-mutations";
 import { useLiveCatalogProducts } from "@/lib/use-live-catalog";
-import { resolveZukoDuoSkus, resolveZukoSku } from "@/lib/zuko-catalog";
+import {
+  findZukoCatalogProduct,
+  getZukoDuoSummary,
+  resolveZukoDuoSkus,
+  resolveZukoSku,
+} from "@/lib/zuko-catalog";
 import {
   ZukoFaqAccordion,
   type ZukoFaqEntry,
@@ -118,26 +123,18 @@ export function ZukoHomePage() {
   const [cartNotice, setCartNotice] = useState<string | null>(null);
 
   const { openCart } = useDemoStore();
-  const queryClient = useQueryClient();
   const liveProducts = useLiveCatalogProducts();
+  const lemonSlug =
+    findZukoCatalogProduct(liveProducts, "lemon")?.slug ?? "zuko-lemon-ginger";
+  const cranberrySlug =
+    findZukoCatalogProduct(liveProducts, "cranberry")?.slug ?? "zuko-cranberry";
+  const duoSummary = getZukoDuoSummary(liveProducts);
 
-  const addMutation = useMutation({
-    mutationFn: async (skus: string | string[]) => {
-      const list = Array.isArray(skus) ? skus : [skus];
-      let latestCart = await cartApi.addItem({ sku: list[0], qty: 1 });
-      for (const sku of list.slice(1)) {
-        latestCart = await cartApi.addItem({ sku, qty: 1 });
-      }
-      return latestCart;
-    },
-    onSuccess: (cart) => {
-      setCartNotice(null);
-      queryClient.setQueryData(queryKeys.cart, cart);
-      openCart();
-    },
-    onError: () => {
-      setCartNotice("Could not add to bag right now. Please try again shortly.");
-    },
+  const addMutation = useAddToBagMutation({
+    catalog: liveProducts,
+    onOpenCart: openCart,
+    onSuccess: () => setCartNotice(null),
+    onError: (msg) => setCartNotice(msg),
   });
 
   return (
@@ -244,7 +241,7 @@ export function ZukoHomePage() {
 
           <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-2">
             {/* LEFT CARD: LEMON & GINGER */}
-            <article className="group flex flex-col justify-between gap-6 overflow-hidden rounded-[32px] bg-[#F4CE45] p-8 text-[#292723] transition-transform duration-300 hover:-translate-y-1">
+            <article className="group relative flex flex-col justify-between gap-6 overflow-hidden rounded-[32px] bg-[#F4CE45] p-8 text-[#292723] transition-transform duration-300 hover:-translate-y-1">
               <div className="flex flex-col gap-2">
                 <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-widest text-[#292723]">
                   01 — ZESTY &amp; BRIGHT
@@ -268,18 +265,17 @@ export function ZukoHomePage() {
               </div>
 
               <footer className="flex flex-wrap items-center justify-between gap-4">
-                <a
-                  href="#ingredients"
-                  onClick={() => setActiveFlavour("lemon")}
-                  className="inline-flex items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105"
+                <Link
+                  href={`/products/${lemonSlug}`}
+                  className="inline-flex items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 after:absolute after:inset-0 after:z-0 after:rounded-[32px]"
                 >
                   EXPLORE LEMON &amp; GINGER
-                </a>
+                </Link>
                 <button
                   type="button"
                   disabled={addMutation.isPending}
                   onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "lemon"))}
-                  className="inline-flex items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-6 py-4 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723] transition-colors duration-150 hover:bg-[#292723] hover:text-white disabled:opacity-60"
+                  className="relative z-10 inline-flex items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-6 py-4 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723] transition-colors duration-150 hover:bg-[#292723] hover:text-white disabled:opacity-60"
                 >
                   + Quick Add
                 </button>
@@ -287,7 +283,7 @@ export function ZukoHomePage() {
             </article>
 
             {/* RIGHT CARD: CRANBERRY */}
-            <article className="group flex flex-col justify-between gap-6 overflow-hidden rounded-[32px] bg-[#F6DDE5] p-8 text-[#292723] transition-transform duration-300 hover:-translate-y-1">
+            <article className="group relative flex flex-col justify-between gap-6 overflow-hidden rounded-[32px] bg-[#F6DDE5] p-8 text-[#292723] transition-transform duration-300 hover:-translate-y-1">
               <div className="flex flex-col gap-2">
                 <span className="font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-widest text-[#292723]">
                   02 — BOLD &amp; FRUITY
@@ -311,18 +307,17 @@ export function ZukoHomePage() {
               </div>
 
               <footer className="flex flex-wrap items-center justify-between gap-4">
-                <a
-                  href="#ingredients"
-                  onClick={() => setActiveFlavour("cranberry")}
-                  className="inline-flex items-center justify-center rounded-full bg-[#B93457] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105"
+                <Link
+                  href={`/products/${cranberrySlug}`}
+                  className="inline-flex items-center justify-center rounded-full bg-[#B93457] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 after:absolute after:inset-0 after:z-0 after:rounded-[32px]"
                 >
                   EXPLORE CRANBERRY
-                </a>
+                </Link>
                 <button
                   type="button"
                   disabled={addMutation.isPending}
                   onClick={() => addMutation.mutate(resolveZukoSku(liveProducts, "cranberry"))}
-                  className="inline-flex items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-6 py-4 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723] transition-colors duration-150 hover:border-[#B93457] hover:bg-[#B93457] hover:text-white disabled:opacity-60"
+                  className="relative z-10 inline-flex items-center justify-center rounded-full border-2 border-[#292723] bg-transparent px-6 py-4 font-zuko-display text-[12px] font-bold uppercase leading-[16px] tracking-[0.8px] text-[#292723] transition-colors duration-150 hover:border-[#B93457] hover:bg-[#B93457] hover:text-white disabled:opacity-60"
                 >
                   + Quick Add
                 </button>
@@ -512,12 +507,12 @@ export function ZukoHomePage() {
                       : "A vibrant cranberry flavour for a deliciously fruity everyday refreshment."}
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
-                    <a
-                      href="#duo-pack"
-                      className="inline-flex items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white"
+                    <Link
+                      href={`/products/${quizResult === "lemon" ? lemonSlug : cranberrySlug}`}
+                      className="inline-flex items-center justify-center rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95"
                     >
                       Explore Product
-                    </a>
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setQuizStep(1)}
@@ -562,12 +557,12 @@ export function ZukoHomePage() {
               </p>
 
               <div className="flex w-full flex-col gap-2 rounded-[24px] bg-[#FFF9EF] p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-zuko-display text-[16px] font-bold leading-[22px] text-[#292723]">
                     Bundle Quantity
                   </span>
                   <span className="font-zuko-body text-[16px] leading-[24px] text-[#615E57]">
-                    [Pack size placeholder]
+                    {duoSummary.bundleLabel}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -576,11 +571,13 @@ export function ZukoHomePage() {
                   </span>
                   <div className="flex min-w-0 flex-wrap items-baseline gap-2">
                     <span className="font-zuko-display text-[24px] font-bold leading-[30px] text-[#292723] tabular-nums">
-                      [Price placeholder]
+                      {formatINR(duoSummary.pricePaise)}
                     </span>
-                    <span className="font-zuko-body text-[14px] leading-[20px] text-[#615E57] line-through tabular-nums">
-                      [Original price]
-                    </span>
+                    {duoSummary.mrpPaise > duoSummary.pricePaise && (
+                      <span className="font-zuko-body text-[14px] leading-[20px] text-[#615E57] line-through tabular-nums">
+                        {formatINR(duoSummary.mrpPaise)}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -589,7 +586,11 @@ export function ZukoHomePage() {
                 <button
                   type="button"
                   disabled={addMutation.isPending}
-                  onClick={() => addMutation.mutate(resolveZukoDuoSkus(liveProducts))}
+                  onClick={() =>
+                    addMutation.mutate(
+                      resolveZukoDuoSkus(liveProducts).map((sku) => ({ sku, qty: 1 }))
+                    )
+                  }
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[#292723] px-8 py-4 font-zuko-display text-[14px] font-bold uppercase leading-[18px] tracking-[0.6px] text-white transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-60"
                 >
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />
